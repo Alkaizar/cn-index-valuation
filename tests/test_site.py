@@ -20,8 +20,9 @@ def test_portal_uses_single_dropdown():
     assert 'pick(parseInt(daypick.value, 10), true)' in tpl   # 主动切换才写 hash
     assert 'pick(start, false)' in tpl        # 初始加载不写 hash
     assert '#open{display:none;}' in tpl      # v2.9.0 手机端隐藏「新窗口打开」
-    assert '.top h1{flex:1;font-size:14px;}' in tpl     # 标题撑满第一行、绿点靠右
-    assert '.pick{order:3;flex:0 0 100%;min-width:0;}' in tpl  # 日期下拉独占第二行
+    assert '.top{flex-wrap:nowrap;gap:6px 8px;padding:8px 10px;}' in tpl  # 顶栏回一行
+    assert 'opt.textContent = it.d;' in tpl  # v2.10.1 去掉「（最新）」后缀
+    assert '（最新）' not in tpl
     assert '__ITEMS__' in tpl and '__CLOUD__' in tpl   # 数据源占位符未丢
 
 
@@ -103,3 +104,22 @@ def test_build_site_injects_mobile_patch_into_copies():
     src = _read("tools/build_site.py")
     assert "def _mobile_blocks" in src
     assert "MOBILE_CSS_BEGIN" in src and "MOBILE_JS_BEGIN" in src
+
+
+def test_readme_digest_sync_script():
+    """README 摘要由 CHANGELOG 自动同步：标记区存在、脚本可导入且渲染出最新三条。"""
+    readme = _read("README.md")
+    assert "<!-- CHANGELOG_DIGEST_BEGIN -->" in readme
+    assert "<!-- CHANGELOG_DIGEST_END -->" in readme
+    src = _read("tools/sync_readme.py")
+    assert "def latest_entries" in src and "def compute" in src
+    # 实际导入并渲染（不写文件），确认能解析出三条且最新在前
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("sync_readme", paths.p("tools", "sync_readme.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    entries = mod.latest_entries()
+    assert len(entries) == 3
+    assert entries[0][1] == "v2.10.1" and entries[0][0] == "2026-11-28"
+    old, new = mod.compute()
+    assert old == new, "README 摘要未同步，请运行 tools/sync_readme.py"

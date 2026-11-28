@@ -156,8 +156,10 @@ Pages 自动重建。定义见 [.github/workflows/daily.yml](.github/workflows/d
 
 ## 变更记录摘要
 
-- **2026-11-28 v2.9.1**：移动端期货贴水表期限列不再浮动（rowspan + sticky 精确化）；信号矩阵改 2×2 紧凑网格并默认折叠、补开合提示；核心估值表小字补估值状态判定口径
-- **2026-11-28 v2.9.0**：数据来源/免责、总结、机构展望、ERP 读数默认折叠（仅移动端）；措辞「偏低估→偏低」；门户「新窗口打开」手机隐藏
-- **2026-11-28 v2.8.0**：移动端打磨 + 干净网址日期选择（hash 仅在主动切换时写入）；KPI 一行一个、长文字表卡片化
+<!-- CHANGELOG_DIGEST_BEGIN -->
+- **2026-11-28 v2.10.1**：门户顶栏回到一行 + README 摘要自动同步
+- **2026-11-28 v2.10.0**：信号矩阵一行式 + 门户顶栏整理
+- **2026-11-28 v2.9.3**：估值图例精简 + 小字归位
+<!-- CHANGELOG_DIGEST_END -->
 
-完整记录见 [docs/CHANGELOG.md](docs/CHANGELOG.md)（v2.3.2 及更早压缩为归档摘要表，原文在 git 历史）。
+完整记录见 [docs/CHANGELOG.md](docs/CHANGELOG.md)（v2.3.2 及更早压缩为归档摘要表，原文在 git 历史）。本节由 `tools/sync_readme.py` 从 CHANGELOG 自动同步，无需手改。

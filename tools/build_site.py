@@ -165,16 +165,18 @@ TPL = """<!doctype html>
 
   /* 移动端：沿用顶部下拉选日期，不另设横向 chips（v2.7.9） */
   @media(max-width:820px){
-    .top{flex-wrap:wrap;gap:8px 10px;padding:10px 12px;}
-    /* 标题撑满第一行、绿点靠右；日期下拉换到第二行独占整行，避免与绿点重叠 */
-    .top h1{flex:1;font-size:14px;}
+    /* 一行容纳：标题可收缩省略、日期框缩小、绿点固定，避免重叠 */
+    .top{flex-wrap:nowrap;gap:6px 8px;padding:8px 10px;}
+    .top h1{flex:0 1 auto;min-width:0;font-size:13px;overflow:hidden;
+      text-overflow:ellipsis;white-space:nowrap;}
     .top .sub{display:none;}
     .top .spacer{display:none;}
-    .pick{order:3;flex:0 0 100%;min-width:0;}
-    select#daypick{width:100%;}
+    .pick{flex:0 0 auto;gap:4px;font-size:11px;}
+    select#daypick{width:auto;min-width:0;font:600 11px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      padding:5px 6px;}
     /* 同步状态缩成圆点（文字隐藏），保留云端/离线提示 */
     #syncTxt{display:none;}
-    /* 手机端隐藏「新窗口打开」，日期下拉独占一行（PC 保留该入口） */
+    /* 手机端隐藏「新窗口打开」（PC 保留该入口） */
     #open{display:none;}
   }
 </style>
@@ -228,7 +230,7 @@ function render() {
   items.forEach(function (it, i) {
     var opt = document.createElement('option');
     opt.value = String(i);
-    opt.textContent = it.d + (i === 0 ? '（最新）' : '');
+    opt.textContent = it.d;
     daypick.appendChild(opt);
   });
   daypick.onchange = function () { pick(parseInt(daypick.value, 10), true); };
