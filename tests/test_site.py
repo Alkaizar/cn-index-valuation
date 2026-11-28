@@ -20,6 +20,8 @@ def test_portal_uses_single_dropdown():
     assert 'pick(parseInt(daypick.value, 10), true)' in tpl   # 主动切换才写 hash
     assert 'pick(start, false)' in tpl        # 初始加载不写 hash
     assert '#open{display:none;}' in tpl      # v2.9.0 手机端隐藏「新窗口打开」
+    assert '.top h1{flex:1;font-size:14px;}' in tpl     # 标题撑满第一行、绿点靠右
+    assert '.pick{order:3;flex:0 0 100%;min-width:0;}' in tpl  # 日期下拉独占第二行
     assert '__ITEMS__' in tpl and '__CLOUD__' in tpl   # 数据源占位符未丢
 
 
@@ -36,7 +38,8 @@ def test_template_has_mobile_patch_markers():
     for rule in ("grid-template-columns:1fr", "mob-cards", ".note.folded",
                  "header .idxlist{display:none;}", ".sec-title .en{display:none;}",
                  "#tb-fut td.fut-name", "#t-fut td:first-child:not(.fut-name)",
-                 "#t-matrix.mob-cards tr{display:grid",
+                 "#t-matrix.mob-cards tr{display:block;}",
+                 "#t-matrix.mob-cards td:nth-child(5){border-bottom:0;}",
                  "details.mob-fold>summary::after"):
         assert rule in css, rule
 

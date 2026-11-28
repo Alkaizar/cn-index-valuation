@@ -166,12 +166,13 @@ TPL = """<!doctype html>
   /* 移动端：沿用顶部下拉选日期，不另设横向 chips（v2.7.9） */
   @media(max-width:820px){
     .top{flex-wrap:wrap;gap:8px 10px;padding:10px 12px;}
-    .top h1{font-size:14px;}
+    /* 标题撑满第一行、绿点靠右；日期下拉换到第二行独占整行，避免与绿点重叠 */
+    .top h1{flex:1;font-size:14px;}
     .top .sub{display:none;}
     .top .spacer{display:none;}
-    .pick{flex:1;min-width:150px;}
+    .pick{order:3;flex:0 0 100%;min-width:0;}
     select#daypick{width:100%;}
-    /* 同步状态缩成圆点，给下拉让位 */
+    /* 同步状态缩成圆点（文字隐藏），保留云端/离线提示 */
     #syncTxt{display:none;}
     /* 手机端隐藏「新窗口打开」，日期下拉独占一行（PC 保留该入口） */
     #open{display:none;}

@@ -197,12 +197,14 @@
     #t-fut td:first-child:not(.fut-name){position:static;box-shadow:none;}
     /* 四维信号矩阵：移动端隐藏「综合解读」长文字列，避免挤压变形 */
     #t-matrix th:nth-child(6),#t-matrix td:nth-child(6){display:none !important;}
-    /* 信号矩阵专用紧凑网格：指数名作标题，四个信号 2×2，标签与 pill 横向并排 */
-    #t-matrix.mob-cards tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+    /* 信号矩阵：指数名作卡片标题，四个信号每个一行（左标签、右 pill），v2.10.0 */
+    #t-matrix.mob-cards tr{display:block;}
     #t-matrix.mob-cards td{display:flex;align-items:center;justify-content:space-between;
-      gap:6px;padding:4px 7px;background:#f6f8fc;border-radius:6px;font-size:11px;}
-    #t-matrix.mob-cards td::before{margin:0;font-size:10px;white-space:nowrap;}
-    #t-matrix.mob-cards td:first-child{grid-column:1/-1;background:transparent;padding:0 0 2px;font-weight:700;}
+      gap:8px;padding:6px 0;border-bottom:1px dashed var(--line2);font-size:11.5px;}
+    #t-matrix.mob-cards td::before{margin:0;font-size:11px;color:var(--ink2);white-space:nowrap;}
+    #t-matrix.mob-cards td:nth-child(5){border-bottom:0;}  /* 末行（技术面）不画线 */
+    #t-matrix.mob-cards td:first-child{padding:0 0 6px;border-bottom:1px solid var(--line);
+      font-weight:700;font-size:12.5px;}
     #t-matrix.mob-cards td:first-child::before{display:none;}
     /* 折叠块开合提示：总结/机构展望/ERP/矩阵统一在标题右侧显示 */
     details.mob-fold>summary::after{content:"▸ 点击展开";margin-left:auto;
