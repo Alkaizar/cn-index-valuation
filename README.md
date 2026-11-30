@@ -157,9 +157,9 @@ Pages 自动重建。定义见 [.github/workflows/daily.yml](.github/workflows/d
 ## 变更记录摘要
 
 <!-- CHANGELOG_DIGEST_BEGIN -->
+- **2026-11-30 v2.11.1**：定时任务每日自动发布应用
 - **2026-11-30 v2.11.0**：观点基准入库 + Pages 静态日期门户
 - **2026-11-30 v2.10.2**：移动端页头与表格定点修复
-- **2026-11-28 v2.10.1**：门户顶栏回到一行 + README 摘要自动同步
 <!-- CHANGELOG_DIGEST_END -->
 
 完整记录见 [docs/CHANGELOG.md](docs/CHANGELOG.md)（v2.3.2 及更早压缩为归档摘要表，原文在 git 历史）。本节由 `tools/sync_readme.py` 从 CHANGELOG 自动同步，无需手改。

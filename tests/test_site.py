@@ -156,6 +156,6 @@ def test_readme_digest_sync_script():
     spec.loader.exec_module(mod)
     entries = mod.latest_entries()
     assert len(entries) == 3
-    assert entries[0][1] == "v2.11.0" and entries[0][0] == "2026-11-30"
+    assert entries[0][1] == "v2.11.1" and entries[0][0] == "2026-11-30"
     old, new = mod.compute()
     assert old == new, "README 摘要未同步，请运行 tools/sync_readme.py"
