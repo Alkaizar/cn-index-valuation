@@ -11,8 +11,9 @@
 # 实测 22:00 那次被直接丢弃）。
 #
 # 报告查看：actions 分支已开 GitHub Pages（仓库 Settings → Pages），
-# 根地址即最新一次观察运行的报告（每次运行把最新报告复制成根 index.html）；
-# 历史各期在 reports/index_val_report_<日期>_gh.html。
+# 根 index.html 是静态门户（日期下拉选期 + iframe 显示报告，风格与应用一致，
+# 但无绿点/云 SDK）；历史各期在 reports/index_val_report_<日期>_gh.html，
+# latest.html 兼容「直接看最新一期」的旧链接。
 name: Daily observe run
 
 on:
@@ -57,16 +58,18 @@ jobs:
           # 图表库本地化：template2.html 默认引 jsdelivr CDN，国内访问不稳，
           # 改为仓库内 assets/echarts.min.js（reports/ 下用 ../，根 index 用 ./）
           CDN='https://cdn\.jsdelivr\.net/npm/echarts@5/dist/echarts.min.js'
-          # 最新一期报告复制成根 index.html，供 GitHub Pages 首页直接打开
-          LATEST=$(ls -1t reports/index_val_report_*_gh.html | head -1)
-          cp "$LATEST" index.html
-          sed -i "s#$CDN#./assets/echarts.min.js#g" index.html
           sed -i "s#$CDN#../assets/echarts.min.js#g" reports/index_val_report_*_gh.html
+          # 生成静态门户 index.html（top 日期下拉 + iframe；无绿点、无云 SDK，纯静态清单）
+          python tools/build_pages_portal.py
+          # 兼容旧链接：latest.html 仍是最新一期报告本体
+          LATEST=$(ls -1t reports/index_val_report_*_gh.html | head -1)
+          cp "$LATEST" latest.html
+          sed -i "s#$CDN#./assets/echarts.min.js#g" latest.html
           touch .nojekyll
           git checkout -B actions
           # actions 分支的 README 顶部加一句声明（只存在于该分支，永不回 main）
           { printf '> **本分支 `actions` 是 GitHub Actions 每日自动生成的观察线快照**，不是权威版本。\n> 代码与 `main` 同步；`data/` 与 `reports/*_gh.html` 由云端独立取数生成，**每次运行 force-push 整体覆盖，请勿在此提交修改**。\n> 权威版本见 `main`；直接看报告：[index.html](index.html)｜历史各期见 `reports/`。\n\n'; cat README.md; } > README.tmp && mv README.tmp README.md
-          git add -A data reports index.html .nojekyll README.md
+          git add -A data reports index.html latest.html .nojekyll README.md
           git commit -m "GH observe run $(date -u +%Y%m%d)"
           git push origin actions --force
 

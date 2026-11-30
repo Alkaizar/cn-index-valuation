@@ -427,8 +427,9 @@ def _views():
     正常路径下 manual_inputs.json 的 views 就是 list。
 
     输出按发布日**从新到旧**排序，并附两个派生字段（v2.7.0）：
-      status —— 与上一版报告相比是「新增 / 更新 / 沿用」，由 work/views_snapshot.json
-                自动判定（不靠人工维护，避免旧标注被标成新状态）；
+      status —— 与上一版报告相比是「新增 / 更新 / 沿用」，由
+                snapshots/latest/views_snapshot.json 自动判定（不靠人工维护，
+                且已入库，云端读到的是同一份基准）；
       change —— 观点变化情况：status 为新增/更新时用人工写的 change（manual_inputs.json
                 可选字段）描述与同机构此前观点的差异；沿用则一律显示「与前版一致」，
                 这样人工写的对比文字不会在第二天过期之后还挂在页面上。
@@ -446,7 +447,9 @@ def _views():
     return _annotate_views(out)
 
 
-VIEWS_SNAP = BASE + "work/views_snapshot.json"
+# 观点基准快照：放入库目录而非 work/（work/ 被 gitignore，云端 checkout 后读不到，
+# 会导致每次运行都把全部机构标成「新增」）。本地每天推送 main 时一并带到云端。
+VIEWS_SNAP = BASE + "snapshots/latest/views_snapshot.json"
 
 
 def _cut(s, n=110):
@@ -457,7 +460,7 @@ def _cut(s, n=110):
 def _annotate_views(views):
     """标注新增/更新/沿用 + 观点变化情况，并按发布日期降序。
 
-    对比基准存在 work/views_snapshot.json：
+    对比基准存在 snapshots/latest/views_snapshot.json：
       basis   —— 上一版已交付报告的观点集（判断"新增/更新/沿用"的基准）
       current —— 本版观点集（下次运行的 basis）
       last_asof —— 最近一次生成所对应的数据日期

@@ -25,3 +25,8 @@ reports/latest.html
 
 # 临时预览产物（--tag preview，零取数重渲染用，非正式交付）
 reports/*_preview.html
+
+# 云端观察线产物（本地仅验证时用；云端 workflow 显式 git add 不受此影响）
+reports/*_gh.html
+index.html
+latest.html

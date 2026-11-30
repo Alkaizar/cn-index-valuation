@@ -5,6 +5,23 @@
 
 ---
 
+## [v2.11.0] — 2026-11-30
+
+主题：**观点基准入库 + Pages 静态日期门户**。
+
+### Added
+- `tools/build_pages_portal.py`：GitHub Pages 从「根 index.html＝最新报告」改为静态门户
+  （顶栏日期下拉 + iframe 选期，风格与应用一致但无绿点/云 SDK/新窗口打开）；纯静态清单、不调 API，
+  选期写 hash 深链。`daily.yml` 构建时调用，`latest.html` 兼容旧链接。
+- `snapshots/latest/views_snapshot.json`：观点基准快照从被 gitignore 的 `work/` 移到入库目录；
+  本地每天随 main 推送，云端 `checkout main` 读到同一份基准，解决云端报告机构观点全标「新增」。
+
+### Changed
+- `gen2.py` 的 `VIEWS_SNAP` 指向入库快照；读写逻辑与「同日重跑不动 basis」保护不变。
+- 同步更新 `manual_inputs.json`(note)、`DAILY.md`、`DATA.md` 里的基准路径说明。
+- `.gitignore` 排除本地观察线产物（`*_gh.html` / `index.html` / `latest.html`），
+  云端 workflow 显式 `git add` 不受影响。
+
 ## [v2.10.2] — 2026-11-30
 
 主题：**移动端页头与表格定点修复**。

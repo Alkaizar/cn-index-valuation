@@ -4,6 +4,8 @@
 不联网、不构建站点，只确认模板里关键结构还在，避免以后改版时
 把「PC 下拉 / 移动 chips / 历史报告补丁注入」中的某一环悄悄弄丢。
 """
+import os
+
 from ivdata import paths
 
 
@@ -105,6 +107,14 @@ def test_template_has_mobile_patch_markers():
     assert "偏低估" not in tpl
     gen2 = _read("scripts/gen2.py")
     assert 'return ("偏低", "s2")' in gen2
+    # 观点基准快照已入库（work/ 被忽略，云端读不到 → 曾导致每次全标「新增」）
+    assert 'VIEWS_SNAP = BASE + "snapshots/latest/views_snapshot.json"' in gen2
+    assert "work/views_snapshot.json" not in gen2
+    assert os.path.exists(paths.p("snapshots", "latest", "views_snapshot.json"))
+    import json as _json
+    _snap = _json.load(open(paths.p("snapshots", "latest", "views_snapshot.json"), encoding="utf-8"))
+    for k in ("basis", "current", "last_asof"):
+        assert k in _snap, k
     # 章节标题：资金面去「变化」、情绪面去括号
     assert "二、资金面：ETF 基金份额 <span" in tpl
     assert "三、情绪面：持仓 PCR <span" in tpl
@@ -117,6 +127,19 @@ def test_build_site_injects_mobile_patch_into_copies():
     assert "MOBILE_CSS_BEGIN" in src and "MOBILE_JS_BEGIN" in src
     # v2.10.2：已有旧块也要整块替换，否则历史期在手机上仍是坏的（只注入缺失块不够）
     assert '_replace_block(txt, "/* MOBILE_JS_BEGIN */", "/* MOBILE_JS_END */", js_patch)' in src
+
+
+def test_pages_portal_is_static_no_cloud():
+    """GitHub Pages 门户：静态日期清单 + iframe，无绿点/云 SDK。"""
+    src = _read("tools/build_pages_portal.py")
+    assert "index_val_report_(\\d{8})_gh\\.html" in src
+    assert "id=\"daypick\"" in src and "iframe" in src
+    for absent in ("cloud-sdk", "WorkBuddyCloud", "#sync", "badge", "CLOUD", "#open"):
+        assert absent not in src, absent
+    assert "location.pathname" in src and "'#' + it.d" in src  # hash 深链，选回最新清 hash
+    wf = _read(".github/workflows/daily.yml")
+    assert "python tools/build_pages_portal.py" in wf
+    assert "latest.html" in wf
 
 
 def test_readme_digest_sync_script():
@@ -133,6 +156,6 @@ def test_readme_digest_sync_script():
     spec.loader.exec_module(mod)
     entries = mod.latest_entries()
     assert len(entries) == 3
-    assert entries[0][1] == "v2.10.2" and entries[0][0] == "2026-11-30"
+    assert entries[0][1] == "v2.11.0" and entries[0][0] == "2026-11-30"
     old, new = mod.compute()
     assert old == new, "README 摘要未同步，请运行 tools/sync_readme.py"
