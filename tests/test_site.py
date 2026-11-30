@@ -21,6 +21,8 @@ def test_portal_uses_single_dropdown():
     assert 'pick(start, false)' in tpl        # 初始加载不写 hash
     assert '#open{display:none;}' in tpl      # v2.9.0 手机端隐藏「新窗口打开」
     assert '.top{flex-wrap:nowrap;gap:6px 8px;padding:8px 10px;}' in tpl  # 顶栏回一行
+    assert '.top .spacer{display:block;flex:1 1 auto;min-width:4px;}' in tpl  # 移动端留白：右侧贴右
+    assert '#sync{flex:0 0 auto;margin-left:2px;}' in tpl                 # 绿点最右、不与日期重叠
     assert 'opt.textContent = it.d;' in tpl  # v2.10.1 去掉「（最新）」后缀
     assert '（最新）' not in tpl
     assert '__ITEMS__' in tpl and '__CLOUD__' in tpl   # 数据源占位符未丢
@@ -69,6 +71,14 @@ def test_template_has_mobile_patch_markers():
                  "background:linear-gradient(180deg,#16345f,#12294b);}"):
         assert rule in css, rule
     assert "d.open = false;" in js               # 移动端默认收起 .mob-fold
+    # v2.10.2：核心表两级表头，第二行首列 PE(TTM) 不能被 sticky 误命中；
+    # 用结构选择器（不带 id）才能让历史站点副本也生效
+    assert '<table id="t-val">' in tpl
+    assert ".tblwrap table thead tr+tr th:first-child{position:static;left:auto;z-index:auto;box-shadow:none;}" in css
+    # v2.10.2：卡片化必须等数据渲染完再跑，否则 data-lbl 全空、矩阵只剩裸 pill
+    assert "function initMobileCards()" in js
+    assert "document.addEventListener('DOMContentLoaded', initMobileCards);" in js
+    assert js.index("function initMobileCards()") < js.index("classList.add('mob-cards')")
     # 折叠结构：foot 两端折叠（无 open）；四处 mob-fold 带 open（PC 展开）
     assert '<details class="foot-fold">' in tpl
     assert tpl.count('<details class="mob-fold" open>') == 4
@@ -103,7 +113,10 @@ def test_template_has_mobile_patch_markers():
 def test_build_site_injects_mobile_patch_into_copies():
     src = _read("tools/build_site.py")
     assert "def _mobile_blocks" in src
+    assert "def _replace_block" in src
     assert "MOBILE_CSS_BEGIN" in src and "MOBILE_JS_BEGIN" in src
+    # v2.10.2：已有旧块也要整块替换，否则历史期在手机上仍是坏的（只注入缺失块不够）
+    assert '_replace_block(txt, "/* MOBILE_JS_BEGIN */", "/* MOBILE_JS_END */", js_patch)' in src
 
 
 def test_readme_digest_sync_script():
@@ -120,6 +133,6 @@ def test_readme_digest_sync_script():
     spec.loader.exec_module(mod)
     entries = mod.latest_entries()
     assert len(entries) == 3
-    assert entries[0][1] == "v2.10.1" and entries[0][0] == "2026-11-28"
+    assert entries[0][1] == "v2.10.2" and entries[0][0] == "2026-11-30"
     old, new = mod.compute()
     assert old == new, "README 摘要未同步，请运行 tools/sync_readme.py"

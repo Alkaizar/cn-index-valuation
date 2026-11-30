@@ -98,12 +98,21 @@ def _mobile_blocks():
     """从 template2.html 取最新的移动端补丁，注入到历史报告的**站点副本**。
 
     历史报告本体按"冻结不改"原则保持原样；但 site/ 里的副本是发布产物，
-    可以在构建时补上新版 CSS/JS，让手机上回看旧期也有同样体验。
+    构建时整块替换旧标记块（v2.10.2 起），让手机上回看旧期也有同样体验。
     """
     src = open(os.path.join(BASE, "scripts", "template2.html"), encoding="utf-8").read()
     css = src.split("/* MOBILE_CSS_BEGIN */", 1)[1].split("/* MOBILE_CSS_END */", 1)[0]
     js = src.split("/* MOBILE_JS_BEGIN */", 1)[1].split("/* MOBILE_JS_END */", 1)[0]
     return css, js
+
+
+def _replace_block(txt, begin, end, patch):
+    """用最新补丁整块替换已有标记块（历史报告本体冻结，站点副本可更新）。"""
+    if begin not in txt or end not in txt:
+        return txt
+    i = txt.index(begin)
+    j = txt.index(end, i) + len(end)
+    return txt[:i] + patch + txt[j:]
 
 
 def copy_reports(items, local_echarts):
@@ -119,10 +128,15 @@ def copy_reports(items, local_echarts):
         txt = open(os.path.join(REPORTS, fn), encoding="utf-8").read()
         if local_echarts:
             txt = txt.replace(ECHARTS_CDN, "../assets/echarts.min.js")
-        # 历史报告没有新版移动端规则时，只在发布副本里补上（不回写 reports/）
-        if "/* MOBILE_CSS_BEGIN */" not in txt:
+        # 站点副本始终用最新移动端补丁：有旧块则整块替换，没有则注入；
+        # 历史报告本体（reports/）保持冻结，绝不回写（v2.10.2）。
+        if "/* MOBILE_CSS_BEGIN */" in txt:
+            txt = _replace_block(txt, "/* MOBILE_CSS_BEGIN */", "/* MOBILE_CSS_END */", css_patch)
+        else:
             txt = txt.replace("</style>", css_patch + "</style>", 1)
-        if "/* MOBILE_JS_BEGIN */" not in txt and "\nconst fmt=" in txt:
+        if "/* MOBILE_JS_BEGIN */" in txt:
+            txt = _replace_block(txt, "/* MOBILE_JS_BEGIN */", "/* MOBILE_JS_END */", js_patch)
+        elif "\nconst fmt=" in txt:
             txt = txt.replace("\nconst fmt=", "\n" + js_patch + "\nconst fmt=", 1)
         dst = os.path.join(dst_dir, fn)
         open(dst, "w", encoding="utf-8").write(txt)
@@ -165,17 +179,19 @@ TPL = """<!doctype html>
 
   /* 移动端：沿用顶部下拉选日期，不另设横向 chips（v2.7.9） */
   @media(max-width:820px){
-    /* 一行容纳：标题可收缩省略、日期框缩小、绿点固定，避免重叠 */
+    /* 一行容纳：标题可收缩省略，弹性留白把日期框/绿点推到最右，避免重叠 */
     .top{flex-wrap:nowrap;gap:6px 8px;padding:8px 10px;}
     .top h1{flex:0 1 auto;min-width:0;font-size:13px;overflow:hidden;
       text-overflow:ellipsis;white-space:nowrap;}
     .top .sub{display:none;}
-    .top .spacer{display:none;}
+    /* 只在移动端启用弹性留白：右侧控件贴右，窄屏时让标题先收缩 */
+    .top .spacer{display:block;flex:1 1 auto;min-width:4px;}
     .pick{flex:0 0 auto;gap:4px;font-size:11px;}
     select#daypick{width:auto;min-width:0;font:600 11px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
       padding:5px 6px;}
-    /* 同步状态缩成圆点（文字隐藏），保留云端/离线提示 */
+    /* 同步状态缩成圆点（文字隐藏），固定在最右、不参与压缩 */
     #syncTxt{display:none;}
+    #sync{flex:0 0 auto;margin-left:2px;}
     /* 手机端隐藏「新窗口打开」（PC 保留该入口） */
     #open{display:none;}
   }

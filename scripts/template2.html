@@ -195,6 +195,9 @@
     .c-sub,.note{font-size:11px;line-height:1.65;}
     /* 期货表 rowspan：只有「品种/现货」是首列，后续行的 first-child 其实是「期限」胶囊 */
     #t-fut td:first-child:not(.fut-name){position:static;box-shadow:none;}
+    /* 核心估值表两级表头：第二行首列是 PE(TTM)，不能被首列 sticky 误命中；
+       用结构选择器而非 id，历史站点副本（表格无 id）也能生效 */
+    .tblwrap table thead tr+tr th:first-child{position:static;left:auto;z-index:auto;box-shadow:none;}
     /* 四维信号矩阵：移动端隐藏「综合解读」长文字列，避免挤压变形 */
     #t-matrix th:nth-child(6),#t-matrix td:nth-child(6){display:none !important;}
     /* 信号矩阵：指数名作卡片标题，四个信号每个一行（左标签、右 pill），v2.10.0 */
@@ -290,7 +293,7 @@
   <div class="sec-title">一、基本面：估值分析 <span class="en">Fundamentals · Valuation</span></div>
   <div class="sub-title"><span class="badge">估值概览</span>核心估值表 <span class="hint">PE(TTM) / PB(LF) / 历史分位 / 股债性价比</span></div>
   <div class="card"><div class="tblwrap">
-    <table>
+    <table id="t-val">
       <thead>
         <tr>
           <th class="l" rowspan="2">指数 / 代码</th><th rowspan="2">收盘点位</th>
@@ -507,47 +510,57 @@ if (MOBILE_CHART) {
 }
 
 
-/* v2.8.0：长文字表卡片化 + 说明默认折叠（仅窄屏执行） */
+/* v2.8.0：长文字表卡片化 + 说明默认折叠（仅窄屏执行）
+   v2.10.2：数据渲染在本脚本后续同步执行（tb-view/tb-matrix 在 const fmt 之后），
+   卡片化必须等 DOM 就绪，否则 tbody 还是空的、data-lbl 一个都设不上，
+   矩阵就只剩右侧裸 pill（看起来像没换成一行式）。 */
 if (MOBILE_CHART) {
-  [['tb-view', [3, 4]], ['tb-matrix', [5]]].forEach(function(pair) {
-    var tb = document.getElementById(pair[0]);
-    if (!tb || !tb.closest) return;
-    var table = tb.closest('table');
-    if (!table) return;
-    table.classList.add('mob-cards');
-    var heads = Array.prototype.map.call(table.querySelectorAll('thead th'),
-      function(th) { return (th.textContent || '').trim(); });
-    /* 信号矩阵：卡片内标签只留短名（基本面/资金面/情绪面/技术面），去掉括号注释 */
-    if (pair[0] === 'tb-matrix') {
-      heads = heads.map(function(s) { return s.replace(/（[^）]*）/g, ''); });
-    }
-    Array.prototype.forEach.call(tb.querySelectorAll('tr'), function(tr) {
-      Array.prototype.forEach.call(tr.querySelectorAll('td'), function(td, i) {
-        td.setAttribute('data-lbl', heads[i] || '');
-        if (pair[1].indexOf(i) >= 0 && (td.textContent || '').length > 60) td.classList.add('clamp');
+  function initMobileCards() {
+    [['tb-view', [3, 4]], ['tb-matrix', [5]]].forEach(function(pair) {
+      var tb = document.getElementById(pair[0]);
+      if (!tb || !tb.closest) return;
+      var table = tb.closest('table');
+      if (!table) return;
+      table.classList.add('mob-cards');
+      var heads = Array.prototype.map.call(table.querySelectorAll('thead th'),
+        function(th) { return (th.textContent || '').trim(); });
+      /* 信号矩阵：卡片内标签只留短名（基本面/资金面/情绪面/技术面），去掉括号注释 */
+      if (pair[0] === 'tb-matrix') {
+        heads = heads.map(function(s) { return s.replace(/（[^）]*）/g, ''); });
+      }
+      Array.prototype.forEach.call(tb.querySelectorAll('tr'), function(tr) {
+        Array.prototype.forEach.call(tr.querySelectorAll('td'), function(td, i) {
+          td.setAttribute('data-lbl', heads[i] || '');
+          if (pair[1].indexOf(i) >= 0 && (td.textContent || '').length > 60) td.classList.add('clamp');
+        });
       });
     });
-  });
-  Array.prototype.forEach.call(document.querySelectorAll('.clamp'), function(td) {
-    td.addEventListener('click', function() { td.classList.toggle('open'); });
-  });
-  Array.prototype.forEach.call(document.querySelectorAll('.note'), function(n) {
-    if ((n.textContent || '').length < 80) return;
-    n.classList.add('folded');
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'fold-btn';
-    btn.textContent = '展开说明';
-    btn.onclick = function() {
-      var folded = n.classList.toggle('folded');
-      btn.textContent = folded ? '展开说明' : '收起说明';
-    };
-    if (n.parentNode) n.parentNode.insertBefore(btn, n.nextSibling);
-  });
-  /* v2.9.0：移动端默认折叠「总结 / 机构展望 / ERP 当前读数」（PC 端 open 保持展开） */
-  Array.prototype.forEach.call(document.querySelectorAll('details.mob-fold'), function(d) {
-    d.open = false;
-  });
+    Array.prototype.forEach.call(document.querySelectorAll('.clamp'), function(td) {
+      td.addEventListener('click', function() { td.classList.toggle('open'); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.note'), function(n) {
+      if ((n.textContent || '').length < 80) return;
+      n.classList.add('folded');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'fold-btn';
+      btn.textContent = '展开说明';
+      btn.onclick = function() {
+        var folded = n.classList.toggle('folded');
+        btn.textContent = folded ? '展开说明' : '收起说明';
+      };
+      if (n.parentNode) n.parentNode.insertBefore(btn, n.nextSibling);
+    });
+    /* v2.9.0：移动端默认折叠「总结 / 机构展望 / ERP 当前读数」（PC 端 open 保持展开） */
+    Array.prototype.forEach.call(document.querySelectorAll('details.mob-fold'), function(d) {
+      d.open = false;
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initMobileCards);
+  } else {
+    initMobileCards();
+  }
 }
 /* MOBILE_JS_END */
 
