@@ -148,14 +148,21 @@ git -C D:/QClaw/Stock/index_valuation push
 
 **前置条件**：第 2 步报告成功产出。判重 SKIP（无新报告）或管线失败停手时**不发布**。
 
-步骤：
+步骤（三步缺一不可，顺序执行）：
 
 ```bash
 cd D:/QClaw/Stock/index_valuation
-$PY tools/build_site.py        # 重建 site/：幂等，12 期报告 + 本地 echarts/SDK，秒级
+$PY tools/build_site.py        # 1. 重建 site/：幂等，12 期报告 + 本地 echarts/SDK，秒级
+$PY tools/build_site.py --emit-sql   # 2. 打印云端 reports 表的幂等 UPSERT SQL
 ```
 
-然后调用发布工具（Agent 工具，非命令行），把 `site/` 覆盖发布到固定应用：
+第 2 步的输出是**一条** `INSERT ... ON CONFLICT DO UPDATE`（含 archived 状态维护），
+Agent 用自己的 MCP 工具 `workbuddy_cloudservice_db_exec_sql` 执行它，
+`mode=write`、`applicationId` 取 `D:/QClaw/Stock/.workbuddy/applications.yaml` 的 locator。
+**这一步不能省**——门户打开时优先读云端 `reports` 表拿日期清单，表不更新则新报告
+虽然文件已在站点里、应用也发布成功，但下拉里根本看不到（2026-12-01 实测踩坑）。
+
+第 3 步：调用发布工具（Agent 工具，非命令行），把 `site/` 覆盖发布到固定应用：
 
 - `directory` = `D:/QClaw/Stock/index_valuation/site`
 - `appName` = `宽基指数估值日报`，`domainPrefix` = `index-valuation-daily`
@@ -164,7 +171,8 @@ $PY tools/build_site.py        # 重建 site/：幂等，12 期报告 + 本地 e
 
 规则：
 
-- **单次尝试**：发布失败**不重试**、不影响报告交付，总结里写一句「应用发布失败（将在下次运行补发）」。
-- 发布成功后在总结里附一句链接（带 sharecode），方便直接点开。
+- **单次尝试**：云端表同步、发布各自单次尝试，失败**不重试**、不影响报告交付，
+  总结里写一句「云端清单/应用发布失败（将在下次运行补发）」；两者都有下次运行自然补上的机制。
+- 第 2 步与第 3 步都成功后，在总结里附一句链接（带 sharecode），方便直接点开。
 - 不做单文件增量（已验证云数据库/存储路线不可行或代价过高）；整目录上传 5 MB、几十秒，可接受。
 - 应用发布**不是** GitHub 推送的替代品：两者都做，第 5 步推代码、第 6 步发应用，互不依赖。

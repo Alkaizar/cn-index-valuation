@@ -1,0 +1,5 @@
+appId: wbapp_fbftQTPhVJsSIQkZKy8ne2
+name: 宽基指数估值日报
+localDir: D:\QClaw\Stock\index_valuation\site
+appType: web
+entryHtml: index.html
