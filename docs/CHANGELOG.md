@@ -5,6 +5,19 @@
 
 ---
 
+## [v2.11.3] — 2026-12-01
+
+主题：**修复云端 Actions 观察线被 gitignore 拦截**。
+
+### Fixed
+- v2.11.1 为清理误提交的应用标记文件，在 `.gitignore` 加了 `index.html` / `latest.html` /
+  `reports/*_gh.html` 忽略规则；但云端 workflow 用 `git add -A data reports index.html
+  latest.html ...` **显式添加这些路径**，Git 对"显式列出但被 ignore"的文件会报
+  `The following paths are ignored` 并 exit 1，导致 12-01 的 `Daily observe run` 失败
+  （取数成功、push 步骤失败、artifact 跳过）。
+- 移除这三条规则，本地验证产物的忽略改放 `.git/info/exclude`（只本机生效、不入库）。
+- 注：`reports/*_gh.html` 被 ignore 还会让云端 `git add -A reports` 静默跳过、不提交观察报告。
+
 ## [v2.11.2] — 2026-12-01
 
 主题：**修复自动发布未同步云端报告清单**。

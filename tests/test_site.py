@@ -142,6 +142,17 @@ def test_pages_portal_is_static_no_cloud():
     assert "latest.html" in wf
 
 
+def test_actions_products_not_ignored():
+    """云端 workflow 显式 git add 的产物不能被 .gitignore 拦截（2026-12-01 实测坑）。"""
+    gi = _read(".gitignore")
+    # 这些路径出现在 daily.yml 的 `git add -A data reports index.html latest.html ...` 中
+    for pattern in ("index.html", "latest.html", "reports/*_gh.html"):
+        # 允许出现在注释里作为说明，但不能作为生效规则（行首非 #）
+        active = [ln for ln in gi.splitlines()
+                  if ln.strip() == pattern and not ln.lstrip().startswith("#")]
+        assert not active, "gitignore 不应拦截云端产物: " + pattern
+
+
 def test_readme_digest_sync_script():
     """README 摘要由 CHANGELOG 自动同步：标记区存在、脚本可导入且渲染出最新三条。"""
     readme = _read("README.md")
@@ -156,6 +167,6 @@ def test_readme_digest_sync_script():
     spec.loader.exec_module(mod)
     entries = mod.latest_entries()
     assert len(entries) == 3
-    assert entries[0][1] == "v2.11.2" and entries[0][0] == "2026-12-01"
+    assert entries[0][1] == "v2.11.3" and entries[0][0] == "2026-12-01"
     old, new = mod.compute()
     assert old == new, "README 摘要未同步，请运行 tools/sync_readme.py"

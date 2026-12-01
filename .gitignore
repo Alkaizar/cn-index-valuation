@@ -26,10 +26,10 @@ reports/latest.html
 # 临时预览产物（--tag preview，零取数重渲染用，非正式交付）
 reports/*_preview.html
 
-# 云端观察线产物（本地仅验证时用；云端 workflow 显式 git add 不受此影响）
-reports/*_gh.html
-index.html
-latest.html
-
 # 应用发布标记（WorkBuddy 内部产物，非项目文件）
 .wbapp_*.genie
+
+# 注意：index.html / latest.html / reports/*_gh.html 不能写进 .gitignore——
+# 这些是 actions 分支的发布产物，云端 workflow 用 `git add -A ... index.html latest.html`
+# 显式添加，被 ignore 会报 "The following paths are ignored" 并 exit 1（2026-12-01 实测）。
+# 本地验证若产生临时副本，手动删除即可，不要用全局 ignore 规则。
