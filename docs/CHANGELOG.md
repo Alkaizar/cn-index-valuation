@@ -5,6 +5,18 @@
 
 ---
 
+## [v2.11.4] — 2026-12-01
+
+主题：**Pages 保留历史观察报告 + 云端 cron 改 16:16 UTC**。
+
+### Fixed
+- Pages 门户只有最新一期可选：workflow 每次 `checkout main` 只生成当天 `_gh` 报告，
+  force-push 覆盖 actions 分支后历史全丢。修复为 push 前 `git fetch origin actions`
+  并用 `git ls-tree` 捞回历史 `_gh` 报告，再一起提交。
+- `build_pages_portal.py` 新增 `--prune N`：生成前按「最近 N 期 + 每月一期锚点」裁剪，
+  避免 force-push 无限累积；workflow 调用 `--prune 10`。
+- 云端 cron `22:16` → `16:16` UTC（北京时间次日 00:16），README/注释同步。
+
 ## [v2.11.3] — 2026-12-01
 
 主题：**修复云端 Actions 观察线被 gitignore 拦截**。

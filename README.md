@@ -149,7 +149,7 @@ index_valuation/
 Pages 自动重建。定义见 [.github/workflows/daily.yml](.github/workflows/daily.yml)。
 两条线的 `data/` **各自生长、互不回写**，同日两份报告用于交叉校验数据源稳定性。
 
-云端定时为 UTC 周一至周五 22:16（＝北京周二至周六 06:16），工作日集合与本地一致；
+云端定时为 UTC 周一至周五 16:16（＝北京周二至周六 00:16），工作日集合与本地一致；
 但免费公共仓库的调度常延迟 4~8 小时，实际触发多在上午至下午，故这条线只作观察、不作准点交付。
 
 ---
@@ -157,9 +157,9 @@ Pages 自动重建。定义见 [.github/workflows/daily.yml](.github/workflows/d
 ## 变更记录摘要
 
 <!-- CHANGELOG_DIGEST_BEGIN -->
+- **2026-12-01 v2.11.4**：Pages 保留历史观察报告 + 云端 cron 改 16:16 UTC
 - **2026-12-01 v2.11.3**：修复云端 Actions 观察线被 gitignore 拦截
 - **2026-12-01 v2.11.2**：修复自动发布未同步云端报告清单
-- **2026-11-30 v2.11.1**：定时任务每日自动发布应用
 <!-- CHANGELOG_DIGEST_END -->
 
 完整记录见 [docs/CHANGELOG.md](docs/CHANGELOG.md)（v2.3.2 及更早压缩为归档摘要表，原文在 git 历史）。本节由 `tools/sync_readme.py` 从 CHANGELOG 自动同步，无需手改。

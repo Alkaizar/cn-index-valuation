@@ -142,6 +142,18 @@ def test_pages_portal_is_static_no_cloud():
     assert "latest.html" in wf
 
 
+def test_pages_portal_keeps_history():
+    """Pages 门户必须保留历史 _gh 报告，且 cloud workflow 要捞回历史再 force-push。"""
+    src = _read("tools/build_pages_portal.py")
+    assert "def prune(" in src
+    assert "--prune" in src
+    wf = _read(".github/workflows/daily.yml")
+    assert "git fetch origin actions" in wf           # 捞回历史 _gh
+    assert "git ls-tree -r --name-only origin/actions" in wf
+    assert "build_pages_portal.py --prune 10" in wf   # 裁剪，避免无限累积
+    assert "cron: '16 16 * * 1-5'" in wf              # 用户指定 UTC 16:16
+
+
 def test_actions_products_not_ignored():
     """云端 workflow 显式 git add 的产物不能被 .gitignore 拦截（2026-12-01 实测坑）。"""
     gi = _read(".gitignore")
@@ -167,6 +179,6 @@ def test_readme_digest_sync_script():
     spec.loader.exec_module(mod)
     entries = mod.latest_entries()
     assert len(entries) == 3
-    assert entries[0][1] == "v2.11.3" and entries[0][0] == "2026-12-01"
+    assert entries[0][1] == "v2.11.4" and entries[0][0] == "2026-12-01"
     old, new = mod.compute()
     assert old == new, "README 摘要未同步，请运行 tools/sync_readme.py"
