@@ -30,3 +30,6 @@ reports/*_preview.html
 reports/*_gh.html
 index.html
 latest.html
+
+# 应用发布标记（WorkBuddy 内部产物，非项目文件）
+.wbapp_*.genie
