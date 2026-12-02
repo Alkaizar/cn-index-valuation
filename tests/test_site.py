@@ -160,7 +160,7 @@ def test_local_browser_page():
     assert "min-width:120px" in src          # 下拉框收窄
     assert 'd != "misc"' in src  # 排除 misc/
     assert "reports/local_browser.html" in _read(".gitignore")
-    assert os.path.exists(paths.p("reports", "local_browser.html"))
+    # 不断言产物文件存在：它是 gitignore 的本地产物，云端 checkout 后没有（2026-12-02 CI 踩坑）
 
 
 def test_favicon_svg_wired():
@@ -169,7 +169,7 @@ def test_favicon_svg_wired():
     assert os.path.exists(fav)
     svg = _read("assets/favicon.svg")
     assert svg.lstrip().startswith("<svg") and 'xmlns="http://www.w3.org/2000/svg"' in svg
-    assert "#0f2744" in svg and "#c9a227" in svg       # 网站深蓝 + 金
+    assert "#173f74" in svg and "#dcae44" in svg       # 报告头蓝 + 报告金（v2.11.9 B 方案）
     assert 'rel="icon" type="image/svg+xml"' in _read("scripts/template2.html")
     assert 'href="../assets/favicon.svg"' in _read("scripts/template2.html")
     for f in ("tools/build_site.py", "tools/build_pages_portal.py"):
@@ -217,6 +217,6 @@ def test_readme_digest_sync_script():
     spec.loader.exec_module(mod)
     entries = mod.latest_entries()
     assert len(entries) == 3
-    assert entries[0][1] == "v2.11.8" and entries[0][0] == "2026-12-02"
+    assert entries[0][1] == "v2.11.9" and entries[0][0] == "2026-12-02"
     old, new = mod.compute()
     assert old == new, "README 摘要未同步，请运行 tools/sync_readme.py"

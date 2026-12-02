@@ -5,6 +5,20 @@
 
 ---
 
+## [v2.11.9] — 2026-12-02
+
+主题：**favicon 底色对齐报告 + 修复 CI**。
+
+### Changed
+- favicon 底色由门户深蓝 `#0f2744` 改为报告头部主色 `#173f74`，通道/折线金改为报告金
+  `#dcae44`，末点白（B 方案）——与报告实际配色一致。
+- 测试 `test_favicon_svg_wired` 断言色值同步更新。
+
+### Fixed
+- CI 自 v2.11.7 起失败：`test_local_browser_page` 断言 `reports/local_browser.html` 存在，
+  但该文件是 gitignore 的本地产物、云端 checkout 后没有。移除该断言，只检查生成脚本与
+  gitignore 规则；已用"删除产物后跑全量测试"模拟云端验证通过。
+
 ## [v2.11.8] — 2026-12-02
 
 主题：**标题更名 + 本地浏览页日期显示优化**。
