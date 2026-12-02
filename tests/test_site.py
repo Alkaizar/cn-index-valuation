@@ -142,6 +142,16 @@ def test_pages_portal_is_static_no_cloud():
     assert "latest.html" in wf
 
 
+def test_local_browser_page():
+    """本地归档浏览页：扫月份目录、optgroup 分组、gitignore 不入库。"""
+    src = _read("tools/build_local_browser.py")
+    assert 'local_browser.html' in src
+    assert 'optgroup' in src and "g.label = ym" in src
+    assert 'd != "misc"' in src  # 排除 misc/
+    assert "reports/local_browser.html" in _read(".gitignore")
+    assert os.path.exists(paths.p("reports", "local_browser.html"))
+
+
 def test_favicon_svg_wired():
     """favicon 用仓库内 SVG，三处页面都引用，无 PNG 兜底。"""
     fav = paths.p("assets", "favicon.svg")
@@ -196,6 +206,6 @@ def test_readme_digest_sync_script():
     spec.loader.exec_module(mod)
     entries = mod.latest_entries()
     assert len(entries) == 3
-    assert entries[0][1] == "v2.11.6" and entries[0][0] == "2026-12-02"
+    assert entries[0][1] == "v2.11.7" and entries[0][0] == "2026-12-02"
     old, new = mod.compute()
     assert old == new, "README 摘要未同步，请运行 tools/sync_readme.py"

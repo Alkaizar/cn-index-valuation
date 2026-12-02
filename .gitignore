@@ -20,10 +20,10 @@ Thumbs.db
 # 站点构建产物（tools/build_site.py 生成，不入库）
 site/
 
-# 固定入口副本（run_daily.py 每次覆盖为最新一期报告，纯本地便利，不入库）
-reports/latest.html
+# 本地归档浏览页（tools/build_local_browser.py 生成，纯本地便利，不入库）
+reports/local_browser.html
 
-# 临时预览产物（--tag preview，零取数重渲染用，非正式交付）
+# 试运行/临时产物（进 reports/misc/，不入发布；preview 标记仍在 misc/）
 reports/*_preview.html
 
 # 应用发布标记（WorkBuddy 内部产物，非项目文件）

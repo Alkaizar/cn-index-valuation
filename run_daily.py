@@ -31,7 +31,6 @@ from __future__ import annotations
 
 import argparse
 import os
-import re
 import subprocess
 import sys
 import time
@@ -86,7 +85,8 @@ def _report_state(asof: str, root: str = "") -> tuple:
     让次日的定时任务误判为「已跑过」而跳过。
     """
     root = root or ROOT
-    out = os.path.join(root, "reports", "index_val_report_%s.html" % asof)
+    ym = "%s-%s" % (asof[:4], asof[4:6])
+    out = os.path.join(root, "reports", ym, "index_val_report_%s.html" % asof)
     extra = _tagged_reports(asof, root)
     tail = ("；另有试运行文件 %s（不计入判重）" % ", ".join(extra)) if extra else ""
     if not os.path.exists(out):
@@ -101,72 +101,10 @@ def _report_state(asof: str, root: str = "") -> tuple:
 
 
 def _tagged_reports(asof: str, root: str = "") -> list:
-    """列出该交易日的试运行报告（文件名带标记）。"""
+    """列出该交易日的试运行报告（v2.11.7 起在 reports/misc/）。"""
     import glob
-    pat = os.path.join(root or ROOT, "reports", "index_val_report_%s_*.html" % asof)
+    pat = os.path.join(root or ROOT, "reports", "misc", "index_val_report_%s_*.html" % asof)
     return sorted(os.path.basename(p) for p in glob.glob(pat))
-
-
-def _write_latest_copy(out: str) -> None:
-    """把本次报告复制成 reports/latest.html —— 固定入口，本地收藏后不必再改日期戳。
-
-    用**副本**而不是跳转壳：打开就是内容，不会先闪一下跳转页。
-    体积与正文相同（约 350 KB），已列入 .gitignore，只存在于本地，
-    避免仓库每天多存一份；云端入口由 actions 分支的根 index.html 承担。
-    """
-    import shutil
-    dst = os.path.join(ROOT, "reports", "latest.html")
-    tmp = dst + ".tmp"
-    shutil.copyfile(out, tmp)
-    os.replace(tmp, dst)
-
-
-REPORT_RE = re.compile(r"^index_val_report_(\d{8})\.html$")
-
-
-def _archive_old_reports(root: str = "") -> list:
-    """根目录只留最新一期正式报告，其余归档（v2.11.6 起）。
-
-    - 标准命名 `index_val_report_YYYYMMDD.html`：除最新一期外，按日期移入
-      `reports/YYYY-MM/`（如 2026-11/）；
-    - 非标准文件（`_test`/`_band`/`_preview`/旧中文名等）：移入 `reports/misc/`；
-    - `latest.html` 是固定入口副本（gitignore），原地不动；
-    - 纯本地重命名（git 识别为 rename，历史不丢），毫秒级。
-
-    注意：`build_site.py::collect()` 递归扫描月份目录，所以归档后应用仍能取到
-    全历史并挑最近 10 期；本地只留最新一期是"工作区整洁"，不是"丢失历史"。
-    """
-    rep = os.path.join(root or ROOT, "reports")
-    items = []
-    misc = []
-    for fn in os.listdir(rep):
-        if not fn.endswith(".html"):
-            continue
-        if fn == "latest.html":
-            continue
-        m = REPORT_RE.match(fn)
-        if m:
-            items.append((m.group(1), fn))
-        else:
-            misc.append(fn)
-    items.sort(reverse=True)
-
-    moved = []
-    # 根目录只留最新一期（items[0]）；其余标准报告按月份归档
-    for d, fn in items[1:]:
-        sub = "%s-%s" % (d[:4], d[4:6])
-        dst_dir = os.path.join(rep, sub)
-        os.makedirs(dst_dir, exist_ok=True)
-        os.replace(os.path.join(rep, fn), os.path.join(dst_dir, fn))
-        moved.append(fn)
-    # 非标准文件统一进 misc/
-    if misc:
-        dst_dir = os.path.join(rep, "misc")
-        os.makedirs(dst_dir, exist_ok=True)
-        for fn in misc:
-            os.replace(os.path.join(rep, fn), os.path.join(dst_dir, fn))
-            moved.append(fn)
-    return sorted(moved)
 
 
 def _verify_quotes(asof: str) -> None:
@@ -334,18 +272,7 @@ def main() -> int:
         print("未完成，失败环节：%s" % ", ".join(failed))
         return 1
     from cfg import REPORT_TAG, report_path
-    out = report_path(asof, REPORT_TAG)
-    try:
-        _write_latest_copy(out)
-    except OSError as e:
-        # 纯本地便利功能（固定入口副本），失败不能让已产出的报告被判为失败
-        print("  [warn] latest.html 副本未更新：%s" % e)
-    try:
-        moved = _archive_old_reports()
-        if moved:
-            print("  归档 %d 份历史报告 → reports/YYYY-MM/ 或 misc/" % len(moved))
-    except OSError as e:
-        print("  [warn] 自动归档未完成：%s" % e)
+    out = report_path(asof, REPORT_TAG)   # v2.11.7：直接生成到月份目录（或 misc/），无需搬运
     print("完成，用时 %.0fs" % (time.time() - t0))
     print("输出: %s" % out)
     return 0

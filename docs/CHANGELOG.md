@@ -5,6 +5,17 @@
 
 ---
 
+## [v2.11.7] — 2026-12-02
+
+主题：**生成即归档 + 本地归档浏览页**。
+
+### Changed
+- `cfg.report_path()`：正式报告直接生成到 `reports/YYYY-MM/`、试运行进 `reports/misc/`
+  （目录按需创建）。`run_daily.py` 判重路径同步；删除 `_write_latest_copy()`、
+  `_archive_old_reports()` 及调用——不再有根目录副本或归档搬运。
+- 新增 `tools/build_local_browser.py`：扫描全部正式报告，生成 `reports/local_browser.html`
+  （按月 optgroup 分组、默认最新一期、iframe 加载，gitignore 不入库）。
+
 ## [v2.11.6] — 2026-12-02
 
 主题：**报告目录按月归档 + 应用只留最近 10 期 + Pages 全量可选**。

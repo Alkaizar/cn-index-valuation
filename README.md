@@ -14,7 +14,8 @@
 | 正式日报（本地权威线，历史各期可选） | <https://index-valuation-daily-10055.app.workbuddy.host/?sharecode=WSS7KSLIGL> —— 链接**必须带 `?sharecode=WSS7KSLIGL`**，否则 403；`tools/build_site.py` 生成，保留最近 10 期（连续，无每月锚点） |
 | 观察线快照（云端每日独立跑，最新一期） | <https://zetaursae.github.io/cn-index-valuation/> —— 源为 `actions` 分支，根地址＝最新一期 `_gh` 报告；该分支由 workflow 每次 force-push 整体覆盖，本地永不推它 |
 
-产出：`reports/index_val_report_<日期>.html`
+产出：`reports/YYYY-MM/index_val_report_<日期>.html`（生成即归档）；本地全部报告用
+`python tools/build_local_browser.py` 生成 `reports/local_browser.html` 浏览（按月分组、双击可用）
 
 > **免责声明**：本项目为个人研究工具。数据全部来自公开接口（新浪财经、东方财富、
 > 沪深交易所、中证指数公司），口径与来源在 [docs/DATA.md](docs/DATA.md) 逐项说明；
@@ -56,8 +57,9 @@ $PY run_daily.py --check                # 只判重：RUN / SKIP
 $PY run_daily.py --tag test             # 试运行：产物带 _test 后缀，不参与判重
 ```
 
-每次正式运行后会把当期报告复制为 `reports/latest.html`（本地固定入口，已在 `.gitignore` 中，
-只是本机便利、不进版本库），收藏这一个文件即可，不必每天改日期戳。
+正式报告直接生成到 `reports/YYYY-MM/`、试运行进 `reports/misc/`（v2.11.7 起生成即归档，
+不再有根目录副本或归档搬运）。本地看全部历史：`python tools/build_local_browser.py`
+生成 `reports/local_browser.html`（gitignore，双击打开，默认最新一期 + 按月分组下拉）。
 
 日常运行完全自动（本地定时任务周二至六 06:00，权威线），无需人工干预。
 完整命令、环境变量、故障排查见 [docs/RUNBOOK.md](docs/RUNBOOK.md)；定时任务每日执行清单见 [docs/DAILY.md](docs/DAILY.md)。
@@ -83,9 +85,9 @@ python -m pytest -q                     # 单元测试，约 1 秒
 - **多源降级**：每个数据域配一条优先级链，主源失败自动切备源，单点故障不会让当天报告开天窗。
 - **历史只增不改**：已入库的历史永不重拉重算（2015–2017 段建库时写定后冻结），每日运行只追加增量。
 - **留痕可复核**：每次运行记录各数据域的实际来源与耗时（`work/provenance.json`），报告页脚标注数据日期。
-- **历史报告只读不改**：已产出的报告是快照，口径、文案、脚注的调整只作用于当期及以后；每日运行后
-  本地 `reports/` 只留最新一期，历史标准报告按 `YYYY-MM/` 归档、非标准文件进 `misc/`；
-  `build_site.py` 递归收集全部历史并挑最近 10 期做应用，归档失败只告警、不影响交付。
+- **历史报告只读不改**：已产出的报告是快照，口径、文案、脚注的调整只作用于当期及以后；
+  生成即归档——正式报告直接落 `reports/YYYY-MM/`、试运行进 `reports/misc/`，无搬运步骤；
+  `build_site.py` 递归收集全部历史并挑最近 10 期做应用。
 
 实现细节（分层、契约、调度语义）见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
@@ -132,7 +134,7 @@ index_valuation/
 ├── site/                   发布站构建产物（build_site.py 生成，不手改）
 ├── assets/                 echarts.min.js（图表库本地副本）+ favicon.svg
 ├── .github/workflows/      Actions 并行观察线（daily.yml）与 CI（ci.yml）
-└── reports/                根目录＝最新一期；YYYY-MM/＝历史；misc/＝非标准文件
+└── reports/                YYYY-MM/＝正式报告；misc/＝试运行/非标准；local_browser.html＝本地浏览页
 ```
 
 一次性修正工具 `recompute_sharpe.py`、`reorder.py` 为非管线脚本，平时不用。
@@ -158,9 +160,9 @@ Pages 自动重建。定义见 [.github/workflows/daily.yml](.github/workflows/d
 ## 变更记录摘要
 
 <!-- CHANGELOG_DIGEST_BEGIN -->
+- **2026-12-02 v2.11.7**：生成即归档 + 本地归档浏览页
 - **2026-12-02 v2.11.6**：报告目录按月归档 + 应用只留最近 10 期 + Pages 全量可选
 - **2026-12-02 v2.11.5**：网站 favicon（纯 SVG）
-- **2026-12-01 v2.11.4**：Pages 保留历史观察报告 + 云端 cron 改 16:16 UTC
 <!-- CHANGELOG_DIGEST_END -->
 
 完整记录见 [docs/CHANGELOG.md](docs/CHANGELOG.md)（v2.3.2 及更早压缩为归档摘要表，原文在 git 历史）。本节由 `tools/sync_readme.py` 从 CHANGELOG 自动同步，无需手改。

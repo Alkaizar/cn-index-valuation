@@ -36,8 +36,17 @@ REPORT_TAG = _report_tag()
 
 
 def report_path(asof: str, tag: str = "") -> str:
-    """报告文件绝对路径。tag 为空时是定时任务使用的正式文件名。"""
-    return REPORTS + "index_val_report_%s%s.html" % (asof, tag)
+    """报告文件绝对路径（v2.11.7：生成即归档，不再移动）。
+
+    - 正式报告（tag 空）→ `reports/YYYY-MM/index_val_report_<asof>.html`
+    - 试运行（带 tag）→ `reports/misc/index_val_report_<asof>_<tag>.html`
+    目录按需创建。
+    """
+    ym = "%s-%s" % (asof[:4], asof[4:6])
+    sub = "misc" if tag else ym
+    dst_dir = os.path.join(REPORTS, sub)
+    os.makedirs(dst_dir, exist_ok=True)
+    return os.path.join(dst_dir, "index_val_report_%s%s.html" % (asof, tag))
 
 
 def shift(ymd, days=0, months=0, years=0):

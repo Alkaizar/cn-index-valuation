@@ -32,7 +32,7 @@ $NODE = C:/Users/zky12/.workbuddy/binaries/node/versions/22.22.2-6/node.exe
 
 | 情况 | 判定 | 输出 |
 |------|------|------|
-| `reports/index_val_report_<asof>.html` 不存在 | 需要出新报告 | `RUN <asof>　缺少…` |
+| `reports/YYYY-MM/index_val_report_<asof>.html` 不存在 | 需要出新报告 | `RUN <asof>　缺少…` |
 | 存在，但 mtime 早于该交易日 15:00 | 盘中/试运行产物，份额与 PCR 是未定稿值 | `RUN <asof>　…收盘前，需重跑覆盖` |
 | 存在，且 mtime 晚于 15:00 | 数据已定稿 | `SKIP <asof>　…数据已定稿` |
 
@@ -41,7 +41,8 @@ $NODE = C:/Users/zky12/.workbuddy/binaries/node/versions/22.22.2-6/node.exe
 > 自动被覆盖，而节假日仍然正确地只跑一次（休市日 `asof` 停在上一个交易日，报告已定稿 → `SKIP`）。
 
 **试运行请加 `--tag`**（v2.5.1）：`python run_daily.py --tag test`
-→ 报告存为 `reports/index_val_report_<asof>_test.html`，**不参与判重**。
+→ 报告存为 `reports/misc/index_val_report_<asof>_test.html`，**不参与判重**。
+正式报告直接落 `reports/YYYY-MM/`（v2.11.7 生成即归档，无搬运步骤）。
 判重只认无标记的正式文件名；`--check` 若发现同日的试运行文件，会在输出末尾附一句
 「另有试运行文件 …（不计入判重）」，但判定结论不受影响。
 适用场景：盘后 16:00 手工重跑、改完模板想先看效果、排障中反复运行——
