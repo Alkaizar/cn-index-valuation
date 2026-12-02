@@ -6,15 +6,15 @@
 
 行为
 ----
-* 扫描 reports/index_val_report_YYYYMMDD_gh.html，按日期倒序；
+* 扫描 reports/index_val_report_YYYYMMDD_cloud.html，按日期倒序；
 * 生成根 index.html：顶栏标题 + 日期下拉（<optgroup> 按月分组）+ iframe，
   风格与 WorkBuddy 应用门户一致，但没有绿点/云同步状态/新窗口打开；
-* 全量保留历史 _gh 报告（不裁剪）——Git force-push 传差量，体积增长代价小；
+* 全量保留历史 _cloud 报告（不裁剪）——Git force-push 传差量，体积增长代价小；
 * 数据源是构建时写死的静态清单，不调任何 API；
 * 选日期写 hash（#YYYY-MM-DD），收藏后可深链定位；
 * 不含 echarts 引用：报告由 iframe 加载，echarts 本地化由 workflow 的 sed 处理。
 
-历史报告保留在 reports/*_gh.html，由 workflow 的 `git add -A reports` 一并推送。
+历史报告保留在 reports/*_cloud.html，由 workflow 的 `git add -A reports` 一并推送。
 """
 import os
 import re
@@ -22,7 +22,7 @@ import re
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPORTS = os.path.join(BASE, "reports")
 INDEX = os.path.join(BASE, "index.html")
-PAT = re.compile(r"^index_val_report_(\d{8})_gh\.html$")
+PAT = re.compile(r"^index_val_report_(\d{8})_cloud\.html$")
 
 TPL = """<!doctype html>
 <html lang="zh-CN">
@@ -100,7 +100,7 @@ function pick(i, byUser) {
     }
     var opt = document.createElement('option');
     opt.value = String(i);
-    opt.textContent = it.d.slice(8);
+    opt.textContent = it.d;
     groups[ym].appendChild(opt);
   });
   daypick.onchange = function () { pick(parseInt(daypick.value, 10), true); };
@@ -131,7 +131,7 @@ def collect():
 def main():
     items = collect()
     if not items:
-        raise SystemExit("!! reports/ 下没有 *_gh.html 观察线报告")
+        raise SystemExit("!! reports/ 下没有 *_cloud.html 观察线报告")
     payload = ",\n  ".join(
         '{"d":"%s","f":"reports/%s"}' % (iso, fn) for iso, fn in items)
     html = TPL.replace("__ITEMS__", "[\n  %s\n]" % payload)

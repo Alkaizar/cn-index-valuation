@@ -12,7 +12,7 @@
 | 用途 | 地址与说明 |
 |---|---|
 | 正式日报（本地权威线，历史各期可选） | <https://index-valuation-daily-10055.app.workbuddy.host/?sharecode=WSS7KSLIGL> —— 链接**必须带 `?sharecode=WSS7KSLIGL`**，否则 403；`tools/build_site.py` 生成，保留最近 10 期（连续，无每月锚点） |
-| 观察线快照（云端每日独立跑，最新一期） | <https://zetaursae.github.io/cn-index-valuation/> —— 源为 `actions` 分支，根地址＝最新一期 `_gh` 报告；该分支由 workflow 每次 force-push 整体覆盖，本地永不推它 |
+| 观察线快照（云端每日独立跑，最新一期） | <https://zetaursae.github.io/cn-index-valuation/> —— 源为 `actions` 分支，根地址＝最新一期 `_cloud` 报告；该分支由 workflow 每次 force-push 整体覆盖，本地永不推它 |
 
 产出：`reports/YYYY-MM/index_val_report_<日期>.html`（生成即归档）；本地全部报告用
 `python tools/build_local_browser.py` 生成 `reports/local_browser.html` 浏览（按月分组、双击可用）
@@ -146,9 +146,9 @@ index_valuation/
 | 分支 | 谁写 | 内容 | 角色 |
 |---|---|---|---|
 | `main` | 本地定时任务（唯一权威） | 代码 + 完整历史库 + 正式报告 | 日常交付，任何人都以它为准 |
-| `actions` | GitHub Actions（每日 force-push） | 云端独立跑一遍的产物（`_gh` 报告、`index.html`） | 并行观察线，供 Pages 发布；**永不合并回 main** |
+| `actions` | GitHub Actions（每日 force-push） | 云端独立跑一遍的产物（`_cloud` 报告、`index.html`） | 并行观察线，供 Pages 发布；**永不合并回 main** |
 
-云端流程：`checkout main`（共享基线）→ `run_daily.py --tag gh` → 推 `actions` →
+云端流程：`checkout main`（共享基线）→ `run_daily.py --tag cloud` → 推 `actions` →
 Pages 自动重建。定义见 [.github/workflows/daily.yml](.github/workflows/daily.yml)。
 两条线的 `data/` **各自生长、互不回写**，同日两份报告用于交叉校验数据源稳定性。
 
@@ -160,9 +160,9 @@ Pages 自动重建。定义见 [.github/workflows/daily.yml](.github/workflows/d
 ## 变更记录摘要
 
 <!-- CHANGELOG_DIGEST_BEGIN -->
+- **2026-12-02 v2.11.10**：云端后缀 `_gh` → `_cloud` + 修目录破坏 + Pages 日期完整
 - **2026-12-02 v2.11.9**：favicon 底色对齐报告 + 修复 CI
 - **2026-12-02 v2.11.8**：标题更名 + 本地浏览页日期显示优化
-- **2026-12-02 v2.11.7**：生成即归档 + 本地归档浏览页
 <!-- CHANGELOG_DIGEST_END -->
 
 完整记录见 [docs/CHANGELOG.md](docs/CHANGELOG.md)（v2.3.2 及更早压缩为归档摘要表，原文在 git 历史）。本节由 `tools/sync_readme.py` 从 CHANGELOG 自动同步，无需手改。

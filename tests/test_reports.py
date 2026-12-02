@@ -38,6 +38,17 @@ def test_report_path_tagged_goes_to_misc(tmp_path, monkeypatch):
     assert os.path.isdir(os.path.dirname(p))
 
 
+def test_report_path_cloud_stays_in_root(tmp_path, monkeypatch):
+    """云端观察线 _cloud 留根目录（workflow/Pages 路径假设依赖它）。"""
+    monkeypatch.setattr(cfg, "REPORTS", str(tmp_path / "reports") + os.sep)
+    # 实际调用传 REPORT_TAG = "_cloud"（_report_tag 已加下划线）
+    p = cfg.report_path("20261201", "_cloud")
+    assert os.sep + "misc" + os.sep not in p
+    assert os.sep + "2026-12" + os.sep not in p
+    assert p.endswith("reports%index_val_report_20261201_cloud.html".replace("%", os.sep))
+    assert os.path.isdir(os.path.dirname(p))
+
+
 # ---------------------------------------------------------------- 保留策略
 
 def test_recent_only_no_anchor():

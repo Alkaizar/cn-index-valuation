@@ -5,6 +5,20 @@
 
 ---
 
+## [v2.11.10] — 2026-12-02
+
+主题：**云端后缀 `_gh` → `_cloud` + 修目录破坏 + Pages 日期完整**。
+
+### Changed
+- 云端观察线产物后缀由 `_gh`（gh 不好理解）改为 `_cloud`，覆盖 workflow（`--tag cloud`、
+  sed/ls/artifact 路径、README 声明）、`build_pages_portal.py` 的 PAT、README/测试。
+- `cfg.report_path()`：`cloud` tag 特殊处理——产物回 `reports/` 根目录（Pages/workflow
+  路径假设依赖它），只有其他试运行 tag（test/band）进 `misc/`。修复 v2.11.7 引入的
+  "云端 _gh 被塞进 misc/、workflow 在根目录找不到"问题。
+- workflow 在 `git checkout -B actions` 后加清理步骤：删掉从 main 继承的源码/数据/本地报告，
+  只留云端产物；`git add -A` 全量记录删除——actions 分支保持干净分工（7 个文件）。
+- Pages 门户下拉显示完整日期（`it.d`），与本地浏览页一致。
+
 ## [v2.11.9] — 2026-12-02
 
 主题：**favicon 底色对齐报告 + 修复 CI**。

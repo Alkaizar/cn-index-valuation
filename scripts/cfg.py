@@ -36,16 +36,26 @@ REPORT_TAG = _report_tag()
 
 
 def report_path(asof: str, tag: str = "") -> str:
-    """报告文件绝对路径（v2.11.7：生成即归档，不再移动）。
+    """报告文件绝对路径（v2.11.7 生成即归档；v2.11.10 cloud 特殊处理）。
 
     - 正式报告（tag 空）→ `reports/YYYY-MM/index_val_report_<asof>.html`
-    - 试运行（带 tag）→ `reports/misc/index_val_report_<asof>_<tag>.html`
+    - 云端观察线（`--tag cloud`）→ `reports/index_val_report_<asof>_cloud.html`
+      留在根目录：这是 Pages 的正式产物，workflow 的路径假设依赖它；
+    - 其他试运行 tag（test/band/preview 等）→ `reports/misc/index_val_report_<asof>_<tag>.html`
     目录按需创建。
     """
     ym = "%s-%s" % (asof[:4], asof[4:6])
-    sub = "misc" if tag else ym
-    dst_dir = os.path.join(REPORTS, sub)
+    # tag 可能是 "cloud"（直接传参）或 "_cloud"（经 _report_tag 加了下划线）
+    is_cloud = tag in ("cloud", "_cloud")
+    if not tag:
+        sub = ym
+    elif is_cloud:
+        sub = ""                    # 云端观察线产物回根目录，供 workflow/Pages 使用
+    else:
+        sub = "misc"
+    dst_dir = os.path.join(REPORTS, sub) if sub else REPORTS
     os.makedirs(dst_dir, exist_ok=True)
+    # 文件名直接用传入的 tag 拼接：调用方传 REPORT_TAG（已带下划线，如 "_test"/"_cloud"）
     return os.path.join(dst_dir, "index_val_report_%s%s.html" % (asof, tag))
 
 
