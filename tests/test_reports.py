@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """报告保留策略与判重。
 
-这两处是"看不见的规则"：保留策略决定哪些报告留在根目录、哪些进 archive；
+这两处是"看不见的规则"：本地根目录只留最新一期、历史按 YYYY-MM/ 归档，
 判重决定定时任务当天跑不跑。写错不会报错，只会悄悄多跑/漏跑。
 """
 import os
@@ -20,26 +20,28 @@ def _items(dates, suffix=""):
 
 # ---------------------------------------------------------------- 保留策略
 
-def test_keep_recent_and_monthly_anchor():
+def test_recent_only_no_anchor():
+    """v2.11.6 起只取最近 N 期，不再保留每月锚点（连续区间）。"""
     dates = ["20261016", "20261019", "20261020", "20261021", "20261022",
              "20261023", "20261026", "20261027", "20261028", "20261029",
              "20261030", "20261102", "20261103"]
-    kept = [fn for _, fn in select_reports(_items(dates), recent=3, monthly=True)]
-    assert "index_val_report_20261016.html" in kept      # 10 月锚点，虽远超最近 3 期
-    assert "index_val_report_20261102.html" in kept      # 11 月锚点
-    assert "index_val_report_20261103.html" in kept      # 最新一期
-    assert len(kept) == 3 + 1                            # 最近 3 期 ∪ {10 月锚}，11 月锚已在内
+    kept = [fn for _, fn in select_reports(_items(dates), recent=3)]
+    assert kept == ["index_val_report_20261103.html",
+                    "index_val_report_20261102.html",
+                    "index_val_report_20261030.html"]
+    assert "index_val_report_20261016.html" not in kept   # 旧月锚点不再入选
 
 
-def test_recent_only_when_monthly_off():
+def test_monthly_flag_is_ignored():
+    """monthly 参数保留仅为兼容旧调用，传 True 也不生效。"""
     dates = ["20261016", "20261102", "20261103", "20261104"]
-    kept = [fn for _, fn in select_reports(_items(dates), recent=2, monthly=False)]
+    kept = [fn for _, fn in select_reports(_items(dates), recent=2, monthly=True)]
     assert kept == ["index_val_report_20261104.html", "index_val_report_20261103.html"]
 
 
 def test_selection_is_descending():
     dates = ["20261016", "20261102", "20261103"]
-    kept = [iso for iso, _ in select_reports(_items(dates), recent=2, monthly=True)]
+    kept = [iso for iso, _ in select_reports(_items(dates), recent=2)]
     assert kept == sorted(kept, reverse=True)
 
 
@@ -57,35 +59,39 @@ def _touch_reports(tmp_path, names):
     return rep
 
 
-def test_archive_moves_expired_only(tmp_path):
-    # 10-16 是 10 月锚点（必须保留），10-20 既非锚点又不进最近 2 期 → 应归档
+def test_archive_keeps_only_latest_by_month(tmp_path):
+    """根目录只留最新一期，其余标准报告按 YYYY-MM/ 归档。"""
     dates = ["20261016", "20261020", "20261102", "20261103", "20261104"]
     rep = _touch_reports(tmp_path, [n for _, n in _items(dates)])
 
-    moved = run_daily._archive_old_reports(recent=2, root=str(tmp_path))
+    moved = run_daily._archive_old_reports(root=str(tmp_path))
 
-    assert moved == ["index_val_report_20261020.html"]
-    assert (tmp_path / "reports" / "archive" / moved[0]).exists()
-    assert not (rep / moved[0]).exists()
-    assert (rep / "index_val_report_20261016.html").exists()      # 月锚点保留
-    assert (rep / "index_val_report_20261104.html").exists()
+    assert len(moved) == 4
+    assert (rep / "index_val_report_20261104.html").exists()   # 最新一期留根目录
+    assert (rep / "2026-10" / "index_val_report_20261016.html").exists()
+    assert (rep / "2026-10" / "index_val_report_20261020.html").exists()
+    assert (rep / "2026-11" / "index_val_report_20261102.html").exists()
+    assert (rep / "2026-11" / "index_val_report_20261103.html").exists()
 
 
-def test_archive_ignores_tagged_files(tmp_path):
+def test_archive_tagged_files_go_to_misc(tmp_path):
+    """非标准文件（_test/_gh/旧命名）统一进 misc/。"""
     rep = _touch_reports(tmp_path, [
         "index_val_report_20261104.html",
         "index_val_report_20261001_test.html",
         "index_val_report_20261001_gh.html",
+        "宽基指数估值表-20261014.html",
     ])
-    run_daily._archive_old_reports(recent=1, root=str(tmp_path))
-    assert (rep / "index_val_report_20261001_test.html").exists()
-    assert (rep / "index_val_report_20261001_gh.html").exists()
+    run_daily._archive_old_reports(root=str(tmp_path))
+    assert (rep / "index_val_report_20261104.html").exists()
+    assert (rep / "misc" / "index_val_report_20261001_test.html").exists()
+    assert (rep / "misc" / "index_val_report_20261001_gh.html").exists()
+    assert (rep / "misc" / "宽基指数估值表-20261014.html").exists()
 
 
-def test_archive_noop_when_under_limit(tmp_path):
-    _touch_reports(tmp_path, ["index_val_report_20261103.html",
-                              "index_val_report_20261104.html"])
-    assert run_daily._archive_old_reports(recent=5, root=str(tmp_path)) == []
+def test_archive_noop_when_one_report(tmp_path):
+    _touch_reports(tmp_path, ["index_val_report_20261104.html"])
+    assert run_daily._archive_old_reports(root=str(tmp_path)) == []
 
 
 # ---------------------------------------------------------------- 判重

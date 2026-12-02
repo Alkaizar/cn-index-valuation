@@ -159,14 +159,15 @@ def test_favicon_svg_wired():
 
 
 def test_pages_portal_keeps_history():
-    """Pages 门户必须保留历史 _gh 报告，且 cloud workflow 要捞回历史再 force-push。"""
+    """Pages 门户全量保留历史 _gh，下拉按月 optgroup 分组；workflow 捞回历史再 force-push。"""
     src = _read("tools/build_pages_portal.py")
-    assert "def prune(" in src
-    assert "--prune" in src
+    assert "def prune(" not in src and "--prune" not in src  # 不再裁剪
+    assert "optgroup" in src and "g.label = ym" in src       # 按月分组
     wf = _read(".github/workflows/daily.yml")
     assert "git fetch origin actions" in wf           # 捞回历史 _gh
     assert "git ls-tree -r --name-only origin/actions" in wf
-    assert "build_pages_portal.py --prune 10" in wf   # 裁剪，避免无限累积
+    assert "python tools/build_pages_portal.py" in wf
+    assert "--prune" not in wf
     assert "cron: '16 16 * * 1-5'" in wf              # 用户指定 UTC 16:16
 
 
@@ -195,6 +196,6 @@ def test_readme_digest_sync_script():
     spec.loader.exec_module(mod)
     entries = mod.latest_entries()
     assert len(entries) == 3
-    assert entries[0][1] == "v2.11.5" and entries[0][0] == "2026-12-02"
+    assert entries[0][1] == "v2.11.6" and entries[0][0] == "2026-12-02"
     old, new = mod.compute()
     assert old == new, "README 摘要未同步，请运行 tools/sync_readme.py"

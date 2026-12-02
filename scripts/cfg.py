@@ -15,7 +15,8 @@ from ivdata.paths import BASE  # noqa: E402
 DATA = BASE + "data/"        # 持久数据/历史库（增量缓存，勿随手删除）
 WORK = BASE + "work/"        # 每次运行生成的中间产物（可清理，会重建）
 REPORTS = BASE + "reports/"  # 日报 HTML 产出
-for _d in (DATA, WORK, REPORTS, REPORTS + "archive"):
+# 月份归档目录（YYYY-MM/）与 misc/ 由归档逻辑按需创建，不在此预建
+for _d in (DATA, WORK, REPORTS):
     os.makedirs(_d, exist_ok=True)
 
 def _report_tag() -> str:

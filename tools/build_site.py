@@ -40,38 +40,40 @@ SDK_CDN = "https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/
 PAT = re.compile(r"^index_val_report_(\d{8})\.html$")
 
 
+def _source_path(iso, fn):
+    """报告的本地源路径：最新一期在根目录，历史在 YYYY-MM/。"""
+    ym = iso[:7]
+    cand = os.path.join(REPORTS, ym, fn)
+    if os.path.exists(cand):
+        return cand
+    return os.path.join(REPORTS, fn)
+
+
 def collect(limit=30):
-    """全部正式报告（按日期倒序），limit<=0 表示不限。"""
+    """全部正式报告（按日期倒序），递归扫月份目录，limit<=0 表示不限。
+
+    v2.11.6 起本地根目录只留最新一期，历史在 reports/YYYY-MM/；misc/ 不扫。
+    返回 (iso, 文件名) —— 站点副本扁平存放，源路径由 _source_path 推导。
+    """
     items = []
-    for fn in os.listdir(REPORTS):
-        m = PAT.match(fn)
-        if not m:
-            continue
-        d = m.group(1)
-        items.append(("%s-%s-%s" % (d[:4], d[4:6], d[6:]), fn))
+    for dirpath, dirnames, filenames in os.walk(REPORTS):
+        dirnames[:] = [d for d in dirnames if d != "misc"]  # 排除 misc/
+        for fn in filenames:
+            m = PAT.match(fn)
+            if m:
+                d = m.group(1)
+                items.append(("%s-%s-%s" % (d[:4], d[4:6], d[6:]), fn))
     items.sort(reverse=True)
     return items if limit <= 0 else items[:limit]
 
 
-def select_reports(items, recent=10, monthly=True):
-    """保留策略（2026-11-11 用户定）：每月第一个交易日那期 + 最近 N 期，并集去重。
+def select_reports(items, recent=10, monthly=False):
+    """保留策略（v2.11.6 起）：只取最近 N 期，连续、不再保留每月锚点。
 
-    - 「月初锚点」= 按 YYYY-MM 分组后该月最早的一期（不依赖交易日历，
-      天然对齐报告的数据日期）；
-    - 月初锚点必然与「最近 N 期」重叠，去重即可；
-    - 某月整月没跑则自然缺该锚点，不补。
+    monthly 参数保留仅为兼容调用方，默认 False；传 True 也不再生效。
     """
-    keep = {}
     items = sorted(items, reverse=True)      # 防御：不依赖调用方传入顺序
-    for iso, fn in items[:recent]:
-        keep[iso] = fn
-    if monthly:
-        seen = {}
-        for iso, fn in sorted(items):          # 升序 → 每月第一条即最早
-            seen.setdefault(iso[:7], (iso, fn))
-        for iso, fn in seen.values():
-            keep[iso] = fn
-    return sorted(keep.items(), reverse=True)
+    return items[:recent]
 
 
 def _download(url, dst, min_size):
@@ -125,7 +127,7 @@ def copy_reports(items, local_echarts):
     js_patch = "/* MOBILE_JS_BEGIN */\n" + js + "\n/* MOBILE_JS_END */\n"
     total = 0
     for iso, fn in items:
-        txt = open(os.path.join(REPORTS, fn), encoding="utf-8").read()
+        txt = open(_source_path(iso, fn), encoding="utf-8").read()
         if local_echarts:
             txt = txt.replace(ECHARTS_CDN, "../assets/echarts.min.js")
         # 站点副本始终用最新移动端补丁：有旧块则整块替换，没有则注入；

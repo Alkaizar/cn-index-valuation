@@ -64,9 +64,9 @@ jobs:
           # 改为仓库内 assets/echarts.min.js（reports/ 下用 ../，根 index 用 ./）
           CDN='https://cdn\.jsdelivr\.net/npm/echarts@5/dist/echarts.min.js'
           sed -i "s#$CDN#../assets/echarts.min.js#g" reports/index_val_report_*_gh.html
-          # 生成静态门户 index.html（top 日期下拉 + iframe；无绿点、无云 SDK，纯静态清单）
-          # --prune 10 控制历史 _gh 数量，避免 force-push 无限累积
-          python tools/build_pages_portal.py --prune 10
+          # 生成静态门户 index.html（top 日期下拉按月分组 + iframe；无绿点、无云 SDK）
+          # 全量保留 _gh 历史：Git force-push 传差量，体积增长代价小
+          python tools/build_pages_portal.py
           # 兼容旧链接：latest.html 仍是最新一期报告本体
           LATEST=$(ls -1t reports/index_val_report_*_gh.html | head -1)
           cp "$LATEST" latest.html

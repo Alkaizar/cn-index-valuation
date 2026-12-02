@@ -11,7 +11,7 @@
 
 | 用途 | 地址与说明 |
 |---|---|
-| 正式日报（本地权威线，历史各期可选） | <https://index-valuation-daily-10055.app.workbuddy.host/?sharecode=WSS7KSLIGL> —— 链接**必须带 `?sharecode=WSS7KSLIGL`**，否则 403；`tools/build_site.py` 生成，保留最近 10 期 + 每月首个交易日 |
+| 正式日报（本地权威线，历史各期可选） | <https://index-valuation-daily-10055.app.workbuddy.host/?sharecode=WSS7KSLIGL> —— 链接**必须带 `?sharecode=WSS7KSLIGL`**，否则 403；`tools/build_site.py` 生成，保留最近 10 期（连续，无每月锚点） |
 | 观察线快照（云端每日独立跑，最新一期） | <https://zetaursae.github.io/cn-index-valuation/> —— 源为 `actions` 分支，根地址＝最新一期 `_gh` 报告；该分支由 workflow 每次 force-push 整体覆盖，本地永不推它 |
 
 产出：`reports/index_val_report_<日期>.html`
@@ -83,8 +83,9 @@ python -m pytest -q                     # 单元测试，约 1 秒
 - **多源降级**：每个数据域配一条优先级链，主源失败自动切备源，单点故障不会让当天报告开天窗。
 - **历史只增不改**：已入库的历史永不重拉重算（2015–2017 段建库时写定后冻结），每日运行只追加增量。
 - **留痕可复核**：每次运行记录各数据域的实际来源与耗时（`work/provenance.json`），报告页脚标注数据日期。
-- **历史报告只读不改**：已产出的报告是快照，口径、文案、脚注的调整只作用于当期及以后；超出保留期的报告
-  （最近 10 期 + 每月首个交易日之外）由每日运行自动移入 `reports/archive/`，失败只告警、不影响交付。
+- **历史报告只读不改**：已产出的报告是快照，口径、文案、脚注的调整只作用于当期及以后；每日运行后
+  本地 `reports/` 只留最新一期，历史标准报告按 `YYYY-MM/` 归档、非标准文件进 `misc/`；
+  `build_site.py` 递归收集全部历史并挑最近 10 期做应用，归档失败只告警、不影响交付。
 
 实现细节（分层、契约、调度语义）见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
@@ -129,9 +130,9 @@ index_valuation/
 ├── data/                   历史库（增量缓存）⚠ 禁删，详见 RUNBOOK 第四节
 ├── work/                   中间产物（可整体清空）
 ├── site/                   发布站构建产物（build_site.py 生成，不手改）
-├── assets/echarts.min.js   图表库本地副本（Actions 报告内联用，避免 CDN）
+├── assets/                 echarts.min.js（图表库本地副本）+ favicon.svg
 ├── .github/workflows/      Actions 并行观察线（daily.yml）与 CI（ci.yml）
-└── reports/                报告产出（根目录＝最近 10 期 + 每月首个交易日，其余在 archive/）
+└── reports/                根目录＝最新一期；YYYY-MM/＝历史；misc/＝非标准文件
 ```
 
 一次性修正工具 `recompute_sharpe.py`、`reorder.py` 为非管线脚本，平时不用。
@@ -157,9 +158,9 @@ Pages 自动重建。定义见 [.github/workflows/daily.yml](.github/workflows/d
 ## 变更记录摘要
 
 <!-- CHANGELOG_DIGEST_BEGIN -->
+- **2026-12-02 v2.11.6**：报告目录按月归档 + 应用只留最近 10 期 + Pages 全量可选
 - **2026-12-02 v2.11.5**：网站 favicon（纯 SVG）
 - **2026-12-01 v2.11.4**：Pages 保留历史观察报告 + 云端 cron 改 16:16 UTC
-- **2026-12-01 v2.11.3**：修复云端 Actions 观察线被 gitignore 拦截
 <!-- CHANGELOG_DIGEST_END -->
 
 完整记录见 [docs/CHANGELOG.md](docs/CHANGELOG.md)（v2.3.2 及更早压缩为归档摘要表，原文在 git 历史）。本节由 `tools/sync_readme.py` 从 CHANGELOG 自动同步，无需手改。

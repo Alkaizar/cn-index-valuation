@@ -7,15 +7,15 @@
 行为
 ----
 * 扫描 reports/index_val_report_YYYYMMDD_gh.html，按日期倒序；
-* 生成根 index.html：顶栏标题 + 日期下拉 + iframe（风格与 WorkBuddy 应用门户一致，
-  但没有绿点/云同步状态/新窗口打开——Pages 是纯静态观察线，没有云数据库）；
+* 生成根 index.html：顶栏标题 + 日期下拉（<optgroup> 按月分组）+ iframe，
+  风格与 WorkBuddy 应用门户一致，但没有绿点/云同步状态/新窗口打开；
+* 全量保留历史 _gh 报告（不裁剪）——Git force-push 传差量，体积增长代价小；
 * 数据源是构建时写死的静态清单，不调任何 API；
 * 选日期写 hash（#YYYY-MM-DD），收藏后可深链定位；
 * 不含 echarts 引用：报告由 iframe 加载，echarts 本地化由 workflow 的 sed 处理。
 
 历史报告保留在 reports/*_gh.html，由 workflow 的 `git add -A reports` 一并推送。
 """
-import argparse
 import os
 import re
 
@@ -89,11 +89,19 @@ function pick(i, byUser) {
 }
 
 (function () {
+  var groups = {};
   SNAPSHOT.forEach(function (it, i) {
+    var ym = it.d.slice(0, 7);
+    if (!groups[ym]) {
+      var g = document.createElement('optgroup');
+      g.label = ym;
+      daypick.appendChild(g);
+      groups[ym] = g;
+    }
     var opt = document.createElement('option');
     opt.value = String(i);
-    opt.textContent = it.d;
-    daypick.appendChild(opt);
+    opt.textContent = it.d.slice(8);
+    groups[ym].appendChild(opt);
   });
   daypick.onchange = function () { pick(parseInt(daypick.value, 10), true); };
   var start = 0;
@@ -120,37 +128,10 @@ def collect():
     return items
 
 
-def prune(items, recent=10):
-    """删除超出保留期的 _gh 报告：最近 N 期 + 每月最早一期，并集（与 build_site 同口径）。
-
-    actions 分支每轮 force-push 整体覆盖，若不裁剪，历史 _gh 会无限累积。
-    """
-    keep = {fn for _, fn in items[:recent]}
-    seen = {}
-    for iso, fn in sorted(items):          # 升序 → 每月第一条即最早
-        seen.setdefault(iso[:7], fn)
-    keep.update(seen.values())
-    removed = 0
-    for _, fn in items:
-        if fn not in keep:
-            os.remove(os.path.join(REPORTS, fn))
-            removed += 1
-    return removed
-
-
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--prune", type=int, default=0, metavar="N",
-                    help="生成前裁剪历史 _gh 报告，保留最近 N 期 + 每月一期锚点")
-    args = ap.parse_args()
     items = collect()
     if not items:
         raise SystemExit("!! reports/ 下没有 *_gh.html 观察线报告")
-    if args.prune:
-        n = prune(items, args.prune)
-        if n:
-            print("  [pages-portal] 裁剪 %d 期历史观察报告" % n)
-            items = collect()
     payload = ",\n  ".join(
         '{"d":"%s","f":"reports/%s"}' % (iso, fn) for iso, fn in items)
     html = TPL.replace("__ITEMS__", "[\n  %s\n]" % payload)

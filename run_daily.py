@@ -124,36 +124,48 @@ def _write_latest_copy(out: str) -> None:
 REPORT_RE = re.compile(r"^index_val_report_(\d{8})\.html$")
 
 
-def _archive_old_reports(recent: int = 10, root: str = "") -> list:
-    """把超出保留期的报告移入 reports/archive/（保留策略与站点一致：最近 N 期 + 每月首个交易日）。
+def _archive_old_reports(root: str = "") -> list:
+    """根目录只留最新一期正式报告，其余归档（v2.11.6 起）。
 
-    - 规则与 `tools/build_site.py::select_reports` 相同，避免两处口径分叉；
-    - 只认正式文件名 `index_val_report_YYYYMMDD.html`，`_gh` / `_test` / `_band` 一律不动；
-    - 纯本地重命名（git 识别为 rename，历史不丢），几十个文件的量级，耗时毫秒级。
+    - 标准命名 `index_val_report_YYYYMMDD.html`：除最新一期外，按日期移入
+      `reports/YYYY-MM/`（如 2026-11/）；
+    - 非标准文件（`_test`/`_band`/`_preview`/旧中文名等）：移入 `reports/misc/`；
+    - `latest.html` 是固定入口副本（gitignore），原地不动；
+    - 纯本地重命名（git 识别为 rename，历史不丢），毫秒级。
+
+    注意：`build_site.py::collect()` 递归扫描月份目录，所以归档后应用仍能取到
+    全历史并挑最近 10 期；本地只留最新一期是"工作区整洁"，不是"丢失历史"。
     """
     rep = os.path.join(root or ROOT, "reports")
     items = []
+    misc = []
     for fn in os.listdir(rep):
+        if not fn.endswith(".html"):
+            continue
+        if fn == "latest.html":
+            continue
         m = REPORT_RE.match(fn)
         if m:
             items.append((m.group(1), fn))
-    if len(items) <= recent:
-        return []
+        else:
+            misc.append(fn)
     items.sort(reverse=True)
-    keep = {fn for _, fn in items[:recent]}
-    anchors = {}
-    for d, fn in sorted(items):          # 升序 → 每月第一条即该月最早
-        anchors.setdefault(d[:6], fn)
-    keep |= set(anchors.values())
 
-    arch = os.path.join(rep, "archive")
     moved = []
-    for _, fn in items:
-        if fn in keep:
-            continue
-        os.makedirs(arch, exist_ok=True)
-        os.replace(os.path.join(rep, fn), os.path.join(arch, fn))
+    # 根目录只留最新一期（items[0]）；其余标准报告按月份归档
+    for d, fn in items[1:]:
+        sub = "%s-%s" % (d[:4], d[4:6])
+        dst_dir = os.path.join(rep, sub)
+        os.makedirs(dst_dir, exist_ok=True)
+        os.replace(os.path.join(rep, fn), os.path.join(dst_dir, fn))
         moved.append(fn)
+    # 非标准文件统一进 misc/
+    if misc:
+        dst_dir = os.path.join(rep, "misc")
+        os.makedirs(dst_dir, exist_ok=True)
+        for fn in misc:
+            os.replace(os.path.join(rep, fn), os.path.join(dst_dir, fn))
+            moved.append(fn)
     return sorted(moved)
 
 
@@ -331,7 +343,7 @@ def main() -> int:
     try:
         moved = _archive_old_reports()
         if moved:
-            print("  归档 %d 份超期报告 → reports/archive/" % len(moved))
+            print("  归档 %d 份历史报告 → reports/YYYY-MM/ 或 misc/" % len(moved))
     except OSError as e:
         print("  [warn] 自动归档未完成：%s" % e)
     print("完成，用时 %.0fs" % (time.time() - t0))

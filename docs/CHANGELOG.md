@@ -5,6 +5,20 @@
 
 ---
 
+## [v2.11.6] — 2026-12-02
+
+主题：**报告目录按月归档 + 应用只留最近 10 期 + Pages 全量可选**。
+
+### Changed
+- 本地 `reports/` 重组：根目录只留最新一期 + `latest.html`；历史标准报告按 `YYYY-MM/`
+  归档，非标准文件（`_test`/`_band`/旧中文名）进 `misc/`。`archive/` 扁平目录取消。
+  `run_daily.py::_archive_old_reports()` 按此规则自动归档；`cfg.py` 不再预建 archive。
+- `build_site.py::collect()` 递归扫月份目录（排除 misc），应用仍取全历史；
+  `select_reports()` 改为**只取最近 10 期连续区间**，取消每月锚点（站点 5 MB → 3.5 MB）。
+- Pages 门户：`build_pages_portal.py` 去掉 `--prune`，全量保留 `_gh` 历史；
+  日期下拉改 `<optgroup>` 按月分组（先月后日）；workflow 捞回历史逻辑不变。
+- 一次性整理现有 33 期标准报告 + 8 个非标准文件，git 识别为 rename、历史不丢。
+
 ## [v2.11.5] — 2026-12-02
 
 主题：**网站 favicon（纯 SVG）**。
