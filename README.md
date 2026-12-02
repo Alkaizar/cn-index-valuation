@@ -160,9 +160,9 @@ Pages 自动重建。定义见 [.github/workflows/daily.yml](.github/workflows/d
 ## 变更记录摘要
 
 <!-- CHANGELOG_DIGEST_BEGIN -->
+- **2026-12-02 v2.11.8**：标题更名 + 本地浏览页日期显示优化
 - **2026-12-02 v2.11.7**：生成即归档 + 本地归档浏览页
 - **2026-12-02 v2.11.6**：报告目录按月归档 + 应用只留最近 10 期 + Pages 全量可选
-- **2026-12-02 v2.11.5**：网站 favicon（纯 SVG）
 <!-- CHANGELOG_DIGEST_END -->
 
 完整记录见 [docs/CHANGELOG.md](docs/CHANGELOG.md)（v2.3.2 及更早压缩为归档摘要表，原文在 git 历史）。本节由 `tools/sync_readme.py` 从 CHANGELOG 自动同步，无需手改。

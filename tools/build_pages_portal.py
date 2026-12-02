@@ -30,7 +30,7 @@ TPL = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-<title>宽基指数 · 多维度分析图（云端观察线）</title>
+<title>宽基指数 · 多维分析报告（云端观察线）</title>
 <style>
   :root{--ink:#20334c;--muted:#7b8a9e;--line:#e3e9f2;--bg:#eef2f7;--card:#fff;}
   *{box-sizing:border-box;}
@@ -64,7 +64,7 @@ TPL = """<!doctype html>
 <body>
 <div class="app">
   <div class="top">
-    <h1>宽基指数 · 多维度分析图</h1>
+    <h1>宽基指数 · 多维分析报告</h1>
     <span class="sub">GitHub 云端观察线 · 每日独立取数</span>
     <span class="spacer"></span>
     <label class="pick">数据日期

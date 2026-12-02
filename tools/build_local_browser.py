@@ -36,7 +36,7 @@ TPL = """<!doctype html>
   .pick{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);white-space:nowrap;}
   select#daypick{font:600 13px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
        color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:6px;
-       padding:7px 10px;min-width:150px;cursor:pointer;font-variant-numeric:tabular-nums;}
+       padding:7px 10px;min-width:120px;cursor:pointer;font-variant-numeric:tabular-nums;}
   select#daypick:focus{outline:2px solid rgba(201,162,39,.45);outline-offset:1px;}
   iframe{flex:1;min-height:0;width:100%;border:0;background:var(--card);}
   @media(max-width:820px){
@@ -90,7 +90,7 @@ function pick(i, byUser) {
     }
     var opt = document.createElement('option');
     opt.value = String(i);
-    opt.textContent = it.d.slice(8);
+    opt.textContent = it.d;
     groups[ym].appendChild(opt);
   });
   daypick.onchange = function () { pick(parseInt(daypick.value, 10), true); };

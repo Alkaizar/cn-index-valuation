@@ -152,7 +152,7 @@ TPL = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-<title>宽基指数 · 多维度分析图</title>
+<title>宽基指数 · 多维分析报告</title>
 <style>
   :root{--navy:#0f2744;--navy2:#173f74;--gold:#c9a227;--ink:#20334c;--muted:#7b8a9e;
         --line:#e3e9f2;--bg:#eef2f7;--card:#fff;--ok:#0f8a52;--off:#8b98a8;}
@@ -203,7 +203,7 @@ TPL = """<!doctype html>
 <body>
 <div class="app">
   <div class="top">
-    <h1>宽基指数 · 多维度分析图</h1>
+    <h1>宽基指数 · 多维分析报告</h1>
     <span class="sub">日报归档 · 估值 / 资金 / 情绪 / 技术</span>
     <span class="spacer"></span>
     <label class="pick">数据日期

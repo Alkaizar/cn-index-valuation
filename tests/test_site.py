@@ -142,11 +142,22 @@ def test_pages_portal_is_static_no_cloud():
     assert "latest.html" in wf
 
 
+def test_report_title_unified():
+    """标题统一为「宽基指数 · 多维分析报告」（v2.11.8），四处一致。"""
+    expected = "宽基指数 · 多维分析报告"
+    for f in ("scripts/template2.html", "tools/build_site.py",
+              "tools/build_pages_portal.py"):
+        assert expected in _read(f), f
+        assert "多维度分析图" not in _read(f), f
+
+
 def test_local_browser_page():
     """本地归档浏览页：扫月份目录、optgroup 分组、gitignore 不入库。"""
     src = _read("tools/build_local_browser.py")
     assert 'local_browser.html' in src
     assert 'optgroup' in src and "g.label = ym" in src
+    assert "opt.textContent = it.d;" in src  # 完整日期（非只显示日）
+    assert "min-width:120px" in src          # 下拉框收窄
     assert 'd != "misc"' in src  # 排除 misc/
     assert "reports/local_browser.html" in _read(".gitignore")
     assert os.path.exists(paths.p("reports", "local_browser.html"))
@@ -206,6 +217,6 @@ def test_readme_digest_sync_script():
     spec.loader.exec_module(mod)
     entries = mod.latest_entries()
     assert len(entries) == 3
-    assert entries[0][1] == "v2.11.7" and entries[0][0] == "2026-12-02"
+    assert entries[0][1] == "v2.11.8" and entries[0][0] == "2026-12-02"
     old, new = mod.compute()
     assert old == new, "README 摘要未同步，请运行 tools/sync_readme.py"
