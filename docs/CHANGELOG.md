@@ -5,6 +5,16 @@
 
 ---
 
+## [v2.11.5] — 2026-12-02
+
+主题：**网站 favicon（纯 SVG）**。
+
+### Added
+- `assets/favicon.svg`：估值带折线图标（深蓝底 + 金色折线穿浅蓝通道），呼应报告核心 PE/PB Band 图。
+- 应用门户 `build_site.py`、Pages 门户 `build_pages_portal.py`、报告模板 `template2.html`
+  三处 `<head>` 都加 `<link rel="icon" type="image/svg+xml">`；`build_site.py` 构建时把图标复制进 `site/assets/`。
+- 只用 SVG，不做 PNG 兜底（现代浏览器全覆盖）。历史报告本体不回写，图标由门户页提供。
+
 ## [v2.11.4] — 2026-12-01
 
 主题：**Pages 保留历史观察报告 + 云端 cron 改 16:16 UTC**。

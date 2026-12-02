@@ -29,6 +29,7 @@ TPL = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <title>宽基指数 · 多维度分析图（云端观察线）</title>
 <style>
   :root{--ink:#20334c;--muted:#7b8a9e;--line:#e3e9f2;--bg:#eef2f7;--card:#fff;}

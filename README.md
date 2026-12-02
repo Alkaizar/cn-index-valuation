@@ -157,9 +157,9 @@ Pages 自动重建。定义见 [.github/workflows/daily.yml](.github/workflows/d
 ## 变更记录摘要
 
 <!-- CHANGELOG_DIGEST_BEGIN -->
+- **2026-12-02 v2.11.5**：网站 favicon（纯 SVG）
 - **2026-12-01 v2.11.4**：Pages 保留历史观察报告 + 云端 cron 改 16:16 UTC
 - **2026-12-01 v2.11.3**：修复云端 Actions 观察线被 gitignore 拦截
-- **2026-12-01 v2.11.2**：修复自动发布未同步云端报告清单
 <!-- CHANGELOG_DIGEST_END -->
 
 完整记录见 [docs/CHANGELOG.md](docs/CHANGELOG.md)（v2.3.2 及更早压缩为归档摘要表，原文在 git 历史）。本节由 `tools/sync_readme.py` 从 CHANGELOG 自动同步，无需手改。

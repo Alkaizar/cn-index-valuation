@@ -149,6 +149,7 @@ TPL = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <title>宽基指数 · 多维度分析图</title>
 <style>
   :root{--navy:#0f2744;--navy2:#173f74;--gold:#c9a227;--ink:#20334c;--muted:#7b8a9e;
@@ -345,6 +346,9 @@ def main():
         return
 
     os.makedirs(SITE, exist_ok=True)
+    # favicon 是仓库内静态资源，直接复制（echarts/SDK 才走网络本地化）
+    shutil.copyfile(os.path.join(BASE, "assets", "favicon.svg"),
+                    os.path.join(SITE, "assets", "favicon.svg"))
     ech = _download(ECHARTS_CDN, os.path.join(SITE, "assets", "echarts.min.js"), 500_000)
     _download(SDK_CDN, os.path.join(SITE, "assets", "cloud-sdk.js"), 20_000)
     cloud = {}

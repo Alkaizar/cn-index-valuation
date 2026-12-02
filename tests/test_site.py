@@ -142,6 +142,22 @@ def test_pages_portal_is_static_no_cloud():
     assert "latest.html" in wf
 
 
+def test_favicon_svg_wired():
+    """favicon 用仓库内 SVG，三处页面都引用，无 PNG 兜底。"""
+    fav = paths.p("assets", "favicon.svg")
+    assert os.path.exists(fav)
+    svg = _read("assets/favicon.svg")
+    assert svg.lstrip().startswith("<svg") and 'xmlns="http://www.w3.org/2000/svg"' in svg
+    assert "#0f2744" in svg and "#c9a227" in svg       # 网站深蓝 + 金
+    assert 'rel="icon" type="image/svg+xml"' in _read("scripts/template2.html")
+    assert 'href="../assets/favicon.svg"' in _read("scripts/template2.html")
+    for f in ("tools/build_site.py", "tools/build_pages_portal.py"):
+        src = _read(f)
+        assert 'rel="icon" type="image/svg+xml"' in src, f
+        assert 'href="assets/favicon.svg"' in src, f
+    assert 'shutil.copyfile' in _read("tools/build_site.py")  # 复制进 site/assets/
+
+
 def test_pages_portal_keeps_history():
     """Pages 门户必须保留历史 _gh 报告，且 cloud workflow 要捞回历史再 force-push。"""
     src = _read("tools/build_pages_portal.py")
@@ -179,6 +195,6 @@ def test_readme_digest_sync_script():
     spec.loader.exec_module(mod)
     entries = mod.latest_entries()
     assert len(entries) == 3
-    assert entries[0][1] == "v2.11.4" and entries[0][0] == "2026-12-01"
+    assert entries[0][1] == "v2.11.5" and entries[0][0] == "2026-12-02"
     old, new = mod.compute()
     assert old == new, "README 摘要未同步，请运行 tools/sync_readme.py"
