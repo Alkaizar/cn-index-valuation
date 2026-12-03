@@ -5,6 +5,21 @@
 
 ---
 
+## [v2.12.1] — 2026-12-03
+
+主题：**清理云端转权威后遗留的应用死代码**。
+
+### Removed
+- `tools/build_site.py`（365 行）与 `tools/site_cloud.json`：WorkBuddy 应用停产后已无生产调用方，
+  云端 SDK / 门户 cloud 查询 / emit_sql 全为死代码。
+- `select_reports()` 保留策略函数及其 4 个测试：Pages 现全量保留历史（12-01 起），
+  不再"只取最近 N 期"，策略与测试一并失效。
+- `test_site.py` 中 build_site 专项测试（移动端补丁注入、图标复制、SDK 引用）。
+
+### Changed
+- `test_portal_uses_single_dropdown` 改测 `build_pages_portal.py`；标题/favicon 测试同步去掉
+  build_site 项。测试数 48 → 47。
+
 ## [v2.12.0] — 2026-12-03
 
 主题：**GitHub 云端转权威 + Pages Actions 模式 + 单一 main 分支**。

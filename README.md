@@ -160,9 +160,9 @@ index_valuation/
 ## 变更记录摘要
 
 <!-- CHANGELOG_DIGEST_BEGIN -->
+- **2026-12-03 v2.12.1**：清理云端转权威后遗留的应用死代码
 - **2026-12-03 v2.12.0**：GitHub 云端转权威 + Pages Actions 模式 + 单一 main 分支
 - **2026-12-02 v2.11.10**：云端后缀 `_gh` → `_cloud` + 修目录破坏 + Pages 日期完整
-- **2026-12-02 v2.11.9**：favicon 底色对齐报告 + 修复 CI
 <!-- CHANGELOG_DIGEST_END -->
 
 完整记录见 [docs/CHANGELOG.md](docs/CHANGELOG.md)（v2.3.2 及更早压缩为归档摘要表，原文在 git 历史）。本节由 `tools/sync_readme.py` 从 CHANGELOG 自动同步，无需手改。

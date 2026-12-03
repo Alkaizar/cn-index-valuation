@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""发布门户与移动端补丁的静态护栏。
+"""Pages 门户与报告模板的静态护栏。
 
 不联网、不构建站点，只确认模板里关键结构还在，避免以后改版时
-把「PC 下拉 / 移动 chips / 历史报告补丁注入」中的某一环悄悄弄丢。
+把「日期下拉 / 移动端补丁 / 标题 / favicon」中的某一环悄悄弄丢。
 """
 import os
 
@@ -15,19 +15,16 @@ def _read(rel):
 
 
 def test_portal_uses_single_dropdown():
-    tpl = _read("tools/build_site.py")
+    tpl = _read("tools/build_pages_portal.py")
     assert 'id="daypick"' in tpl              # 顶部下拉（PC 与手机共用）
     assert 'id="list"' not in tpl             # 移动端 chips 已移除
     assert 'daypick.onchange' in tpl          # 切换联动
     assert 'pick(parseInt(daypick.value, 10), true)' in tpl   # 主动切换才写 hash
     assert 'pick(start, false)' in tpl        # 初始加载不写 hash
-    assert '#open{display:none;}' in tpl      # v2.9.0 手机端隐藏「新窗口打开」
     assert '.top{flex-wrap:nowrap;gap:6px 8px;padding:8px 10px;}' in tpl  # 顶栏回一行
     assert '.top .spacer{display:block;flex:1 1 auto;min-width:4px;}' in tpl  # 移动端留白：右侧贴右
-    assert '#sync{flex:0 0 auto;margin-left:2px;}' in tpl                 # 绿点最右、不与日期重叠
-    assert 'opt.textContent = it.d;' in tpl  # v2.10.1 去掉「（最新）」后缀
-    assert '（最新）' not in tpl
-    assert '__ITEMS__' in tpl and '__CLOUD__' in tpl   # 数据源占位符未丢
+    assert 'opt.textContent = it.d;' in tpl  # 完整日期
+    assert '__ITEMS__' in tpl                  # 静态清单占位符未丢
 
 
 def test_template_has_mobile_patch_markers():
@@ -120,15 +117,6 @@ def test_template_has_mobile_patch_markers():
     assert "三、情绪面：持仓 PCR <span" in tpl
 
 
-def test_build_site_injects_mobile_patch_into_copies():
-    src = _read("tools/build_site.py")
-    assert "def _mobile_blocks" in src
-    assert "def _replace_block" in src
-    assert "MOBILE_CSS_BEGIN" in src and "MOBILE_JS_BEGIN" in src
-    # v2.10.2：已有旧块也要整块替换，否则历史期在手机上仍是坏的（只注入缺失块不够）
-    assert '_replace_block(txt, "/* MOBILE_JS_BEGIN */", "/* MOBILE_JS_END */", js_patch)' in src
-
-
 def test_pages_portal_is_static_no_cloud():
     """GitHub Pages 构建器：从正式报告生成静态产物，无绿点/云 SDK。"""
     src = _read("tools/build_pages_portal.py")
@@ -143,10 +131,9 @@ def test_pages_portal_is_static_no_cloud():
 
 
 def test_report_title_unified():
-    """标题统一为「宽基指数 · 多维分析报告」（v2.11.8），四处一致。"""
+    """标题统一为「宽基指数 · 多维分析报告」，报告模板与 Pages 门户一致。"""
     expected = "宽基指数 · 多维分析报告"
-    for f in ("scripts/template2.html", "tools/build_site.py",
-              "tools/build_pages_portal.py"):
+    for f in ("scripts/template2.html", "tools/build_pages_portal.py"):
         assert expected in _read(f), f
         assert "多维度分析图" not in _read(f), f
 
@@ -164,19 +151,18 @@ def test_local_browser_page():
 
 
 def test_favicon_svg_wired():
-    """favicon 用仓库内 SVG，三处页面都引用，无 PNG 兜底。"""
+    """favicon 用仓库内 SVG，报告与 Pages 门户都引用，无 PNG 兜底。"""
     fav = paths.p("assets", "favicon.svg")
     assert os.path.exists(fav)
     svg = _read("assets/favicon.svg")
     assert svg.lstrip().startswith("<svg") and 'xmlns="http://www.w3.org/2000/svg"' in svg
-    assert "#173f74" in svg and "#dcae44" in svg       # 报告头蓝 + 报告金（v2.11.9 B 方案）
+    assert "#173f74" in svg and "#dcae44" in svg       # 报告头蓝 + 报告金
     assert 'rel="icon" type="image/svg+xml"' in _read("scripts/template2.html")
     assert 'href="../assets/favicon.svg"' in _read("scripts/template2.html")
-    for f in ("tools/build_site.py", "tools/build_pages_portal.py"):
-        src = _read(f)
-        assert 'rel="icon" type="image/svg+xml"' in src, f
-        assert 'href="assets/favicon.svg"' in src, f
-    assert 'shutil.copyfile' in _read("tools/build_site.py")  # 复制进 site/assets/
+    src = _read("tools/build_pages_portal.py")
+    assert 'rel="icon" type="image/svg+xml"' in src
+    assert 'href="assets/favicon.svg"' in src
+    assert 'shutil.copyfile' in src  # 复制进 pages_build/assets/
 
 
 def test_cloud_authoritative_workflow():
@@ -213,6 +199,6 @@ def test_readme_digest_sync_script():
     spec.loader.exec_module(mod)
     entries = mod.latest_entries()
     assert len(entries) == 3
-    assert entries[0][1] == "v2.12.0" and entries[0][0] == "2026-12-03"
+    assert entries[0][1] == "v2.12.1" and entries[0][0] == "2026-12-03"
     old, new = mod.compute()
     assert old == new, "README 摘要未同步，请运行 tools/sync_readme.py"

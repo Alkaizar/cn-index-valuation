@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""报告生成路径、保留策略与判重。
+"""报告生成路径与判重。
 
-这三处是"看不见的规则"：生成即归档（正式进 YYYY-MM/、试运行进 misc/）、
-站点保留策略、判重决定定时任务当天跑不跑。写错不会报错，只会悄悄多跑/漏跑。
+这两处是"看不见的规则"：生成即归档（正式进 YYYY-MM/、试运行进 misc/）、
+判重决定定时任务当天跑不跑。写错不会报错，只会悄悄多跑/漏跑。
 """
 import os
 import time
@@ -11,12 +11,6 @@ import pytest
 
 import run_daily
 from scripts import cfg
-from tools.build_site import select_reports
-
-
-def _items(dates, suffix=""):
-    return [("%s-%s-%s" % (d[:4], d[4:6], d[6:]), "index_val_report_%s%s.html" % (d, suffix))
-            for d in dates]
 
 
 # ---------------------------------------------------------------- 生成路径
@@ -47,36 +41,6 @@ def test_report_path_cloud_stays_in_root(tmp_path, monkeypatch):
     assert os.sep + "2026-12" + os.sep not in p
     assert p.endswith("reports%index_val_report_20261201_cloud.html".replace("%", os.sep))
     assert os.path.isdir(os.path.dirname(p))
-
-
-# ---------------------------------------------------------------- 保留策略
-
-def test_recent_only_no_anchor():
-    """只取最近 N 期，不再保留每月锚点（连续区间）。"""
-    dates = ["20261016", "20261019", "20261020", "20261021", "20261022",
-             "20261023", "20261026", "20261027", "20261028", "20261029",
-             "20261030", "20261102", "20261103"]
-    kept = [fn for _, fn in select_reports(_items(dates), recent=3)]
-    assert kept == ["index_val_report_20261103.html",
-                    "index_val_report_20261102.html",
-                    "index_val_report_20261030.html"]
-    assert "index_val_report_20261016.html" not in kept
-
-
-def test_monthly_flag_is_ignored():
-    dates = ["20261016", "20261102", "20261103", "20261104"]
-    kept = [fn for _, fn in select_reports(_items(dates), recent=2, monthly=True)]
-    assert kept == ["index_val_report_20261104.html", "index_val_report_20261103.html"]
-
-
-def test_selection_is_descending():
-    dates = ["20261016", "20261102", "20261103"]
-    kept = [iso for iso, _ in select_reports(_items(dates), recent=2)]
-    assert kept == sorted(kept, reverse=True)
-
-
-def test_empty_input():
-    assert select_reports([]) == []
 
 
 # ---------------------------------------------------------------- 判重
