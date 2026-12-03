@@ -11,8 +11,8 @@ $PY   = C:/Users/zky12/.workbuddy/binaries/python/envs/default/Scripts/python.ex
 $NODE = C:/Users/zky12/.workbuddy/binaries/node/versions/22.22.2-6/node.exe
 ```
 
-> **本文件是定时任务提示词的操作细则。** 提示词按"做什么"列五步（判重 → 出报告 →
-> 写观点 → 自检交付 → 推送 GitHub → 失败停手），判据、命令原文、失败处理以本文件为准；
+> **本文件是定时任务提示词的操作细则。** 提示词按"做什么"列四步（判重 → 出报告 →
+> 写观点 → 自检交付 → 失败停手）；推送与发布已停用，判据、命令原文、失败处理以本文件为准；
 > 改流程时先改本文件，提示词只跟着改步骤本身。
 
 ## 一、四步流程总览（本地 backup；推送/发布已停用）

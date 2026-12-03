@@ -54,6 +54,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
+          # 报告目录在本地被 gitignore 排除；云端权威线必须 -f 强制入库，
+          # 否则 Pages 的 build_pages_portal.py 读不到全量历史。
+          git add -f reports/
           if git diff --cached --quiet; then
             echo "no changes to commit"
           else

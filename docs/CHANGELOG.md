@@ -5,6 +5,18 @@
 
 ---
 
+## [v2.12.3] — 2026-12-03
+
+主题：**报告目录本地不入库，云端强制入库**。
+
+### Changed
+- `.gitignore` 改为 `reports/20*/` 通配：本地所有月份报告目录不入库，手动 `git add -A`
+  不再带入 backup 报告；已 tracked 的权威报告不受影响（gitignore 语义）。
+- workflow 的 commit 步骤加 `git add -f reports/`：云端权威线强制把报告入库，
+  保证 Pages 的 `build_pages_portal.py` 能读到全量历史。
+- README 补期指映射（IH/IF/IC 对应前三只、创业板/科创50 无期指、IM 覆盖中证1000）；
+  DAILY.md 修正过时的"五步含推送"描述为四步。
+
 ## [v2.12.2] — 2026-12-03
 
 主题：**README 按公开读者重构**。

@@ -24,9 +24,9 @@ pages_build/
 # 本地归档浏览页（tools/build_local_browser.py 生成，纯本地便利，不入库）
 reports/local_browser.html
 
-# 云端只保留 2026-12-01 起的报告；旧月份与试运行只在本地作 backup
-reports/2026-10/
-reports/2026-11/
+# 报告目录整体不入库：本地只做 backup，云端权威线用 `git add -f reports/` 强制入库。
+# gitignore 不影响已 tracked 文件，故 main 上既有报告照常保留。
+reports/20*/
 reports/misc/
 
 # 应用发布标记（WorkBuddy 内部产物，非项目文件）

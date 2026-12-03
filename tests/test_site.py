@@ -176,13 +176,14 @@ def test_cloud_authoritative_workflow():
     assert "cron: '16 16 * * 1-5'" in wf              # UTC 16:16
     assert "run_daily.py" in wf and "--tag cloud" not in wf  # 正式报告，无 tag
     assert "git push origin main" in wf               # 云端写 main
+    assert "git add -f reports/" in wf                 # 报告被 ignore，云端强制入库
     assert "actions/upload-pages-artifact@v4" in wf   # Pages 直接部署
     assert "actions/deploy-pages@v4" in wf
     assert "pages: write" in wf and "id-token: write" in wf
     for gone in ("origin/actions", "checkout -B actions", "push origin actions --force"):
         assert gone not in wf, gone                    # 不再推 actions 分支
     gi = _read(".gitignore")
-    assert "pages_build/" in gi and "reports/2026-10/" in gi
+    assert "pages_build/" in gi and "reports/20*/" in gi  # 所有月份报告目录都不入库
 
 
 def test_readme_no_digest():
