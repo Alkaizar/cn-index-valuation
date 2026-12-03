@@ -11,8 +11,7 @@
 
 | 用途 | 地址与说明 |
 |---|---|
-| **正式日报（GitHub 云端权威线）** | <https://zetaursae.github.io/cn-index-valuation/> —— v2.12.0 起云端 workflow 是 main 唯一写入者，Pages 由 Actions 直接部署；历史各期可选（12-01 起），日期下拉按月分组 |
-| WorkBuddy 应用（逐步停用） | <https://index-valuation-daily-10055.app.workbuddy.host/?sharecode=WSS7KSLIGL> —— 旧发布通道，本地 `site/` 生成；切换期保留，之后停掉 |
+| **正式日报（GitHub 云端权威线）** | <https://zetaursae.github.io/cn-index-valuation/> —— 云端 workflow 是 main 唯一写入者，Pages 由 Actions 直接部署；历史各期可选（12-01 起），日期下拉按月分组 |
 
 产出：`reports/YYYY-MM/index_val_report_<日期>.html`（生成即归档）；本地全部报告用
 `python tools/build_local_browser.py` 生成 `reports/local_browser.html` 浏览（按月分组、双击可用）
@@ -87,8 +86,7 @@ python -m pytest -q                     # 单元测试，约 1 秒
 - **历史只增不改**：已入库的历史永不重拉重算（2015–2017 段建库时写定后冻结），每日运行只追加增量。
 - **留痕可复核**：每次运行记录各数据域的实际来源与耗时（`work/provenance.json`），报告页脚标注数据日期。
 - **历史报告只读不改**：已产出的报告是快照，口径、文案、脚注的调整只作用于当期及以后；
-  生成即归档——正式报告直接落 `reports/YYYY-MM/`、试运行进 `reports/misc/`，无搬运步骤；
-  `build_site.py` 递归收集全部历史并挑最近 10 期做应用。
+  生成即归档——正式报告直接落 `reports/YYYY-MM/`、试运行进 `reports/misc/`，无搬运步骤。
 
 实现细节（分层、契约、调度语义）见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
@@ -101,7 +99,7 @@ python -m pytest -q                     # 单元测试，约 1 秒
 | 想做什么 | 看哪份 |
 |----------|--------|
 | 了解项目、跑起来 | 本文件 |
-| **本地 backup 定时任务**（判重 → 出报告 → 写观点 → 自检；**不推送 GitHub**） | [docs/DAILY.md](docs/DAILY.md)（WorkBuddy 定时任务 `Index Valuation Daily`，id `f3a34004-…`，周二至六 06:00） |
+| **本地 backup 定时任务**（判重 → 出报告 → 写观点 → 自检；**不推送 GitHub**） | [docs/DAILY.md](docs/DAILY.md)（定时任务 `Index Valuation Daily`，周二至六 06:00） |
 | 手工运行、环境变量、数据文件清单、排障、改动后验收 | [docs/RUNBOOK.md](docs/RUNBOOK.md) |
 | 查某个数字从哪来：数据源接口/单位/口径 + 报告章节映射 | [docs/DATA.md](docs/DATA.md) |
 | 改取数层代码、加数据源、理解调度语义 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
@@ -128,13 +126,13 @@ index_valuation/
 │   ├── store.py            JSON / CSV 读写
 │   └── providers/          sina / em / exchange / csi / local
 ├── scripts/                加工与排版（v1 原样复用）
-├── tests/                  单元测试（pytest，47 例，零联网、零数据依赖）
-├── tools/                  辅助工具（站点构建等）
+├── tests/                  单元测试（pytest，48 例，零联网、零数据依赖）
+├── tools/                  辅助工具（Pages 构建、本地浏览页生成等）
 ├── data/                   历史库（增量缓存）⚠ 禁删，详见 RUNBOOK 第四节
 ├── work/                   中间产物（可整体清空）
-├── site/                   发布站构建产物（build_site.py 生成，不手改）
+├── pages_build/            Pages 站点构建产物（云端 workflow 生成，不入库）
 ├── assets/                 echarts.min.js（图表库本地副本）+ favicon.svg
-├── .github/workflows/      Actions 并行观察线（daily.yml）与 CI（ci.yml）
+├── .github/workflows/      云端权威线（daily.yml）与 CI（ci.yml）
 └── reports/                YYYY-MM/＝正式报告；misc/＝试运行/非标准；local_browser.html＝本地浏览页
 ```
 
