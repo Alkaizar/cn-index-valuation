@@ -5,6 +5,18 @@
 
 ---
 
+## [v2.12.4] — 2026-12-03
+
+主题：**报告过滤改为本地私有规则，云端回归普通 add**。
+
+### Changed
+- 报告过滤从 `.gitignore` 移到 `.git/info/exclude`（`reports/` 整体一条，仅本机这个 clone 生效）。
+  手动 `git add -A` 不带本地 backup 报告；云端 Actions 读不到 exclude，普通 `git add -A`
+  即可把报告入库——workflow 去掉 `git add -f reports/`。
+- `.gitignore` 删除所有 `reports/` 相关规则（避免连累云端），保留 `site/`、`pages_build/`。
+- 测试护栏反转：断言 `.gitignore` 不含 `reports/`、workflow 不用 `add -f`、exclude 含 `reports/`。
+- 实测：本地新报告被 exclude 忽略、2 个已 tracked 权威报告照常；独立 clone（模拟云端）普通 add 能加入报告。
+
 ## [v2.12.3] — 2026-12-03
 
 主题：**报告目录本地不入库，云端强制入库**。

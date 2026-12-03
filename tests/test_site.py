@@ -146,8 +146,8 @@ def test_local_browser_page():
     assert "opt.textContent = it.d;" in src  # 完整日期（非只显示日）
     assert "min-width:120px" in src          # 下拉框收窄
     assert 'd != "misc"' in src  # 排除 misc/
-    assert "reports/local_browser.html" in _read(".gitignore")
-    # 不断言产物文件存在：它是 gitignore 的本地产物，云端 checkout 后没有（2026-12-02 CI 踩坑）
+    # 产物落在 reports/ 下，被本地 .git/info/exclude 的 reports/ 整体覆盖，不入库
+    # 不断言产物文件存在：它是本地产物，云端 checkout 后没有（2026-12-02 CI 踩坑）
 
 
 def test_favicon_svg_wired():
@@ -176,14 +176,17 @@ def test_cloud_authoritative_workflow():
     assert "cron: '16 16 * * 1-5'" in wf              # UTC 16:16
     assert "run_daily.py" in wf and "--tag cloud" not in wf  # 正式报告，无 tag
     assert "git push origin main" in wf               # 云端写 main
-    assert "git add -f reports/" in wf                 # 报告被 ignore，云端强制入库
+    assert "git add -A" in wf and "git add -f" not in wf  # 普通 add 即可，报告过滤只在本地 exclude
     assert "actions/upload-pages-artifact@v4" in wf   # Pages 直接部署
     assert "actions/deploy-pages@v4" in wf
     assert "pages: write" in wf and "id-token: write" in wf
     for gone in ("origin/actions", "checkout -B actions", "push origin actions --force"):
         assert gone not in wf, gone                    # 不再推 actions 分支
     gi = _read(".gitignore")
-    assert "pages_build/" in gi and "reports/20*/" in gi  # 所有月份报告目录都不入库
+    assert "pages_build/" in gi
+    assert "reports/" not in gi                       # 报告过滤不能进 .gitignore（会连累云端）
+    excl = os.path.join(paths.ROOT, ".git", "info", "exclude")
+    assert "reports/" in open(excl, encoding="utf-8").read()  # 过滤只在本地私有规则里
 
 
 def test_readme_no_digest():

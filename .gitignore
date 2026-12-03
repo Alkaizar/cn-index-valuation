@@ -17,17 +17,12 @@ data/cache/
 Thumbs.db
 *.swp
 
-# 站点构建产物（本地 build_site.py / 云端 build_pages_portal.py 生成，不入库）
+# 本地残留的旧站点目录 + 云端 Pages 构建产物，均不入库
 site/
 pages_build/
 
-# 本地归档浏览页（tools/build_local_browser.py 生成，纯本地便利，不入库）
-reports/local_browser.html
-
-# 报告目录整体不入库：本地只做 backup，云端权威线用 `git add -f reports/` 强制入库。
-# gitignore 不影响已 tracked 文件，故 main 上既有报告照常保留。
-reports/20*/
-reports/misc/
+# 报告目录的本地过滤规则放在 .git/info/exclude（仅本机生效，不入库）——
+# 云端权威线不受影响，普通 `git add -A` 即可把报告提交到 main。
 
 # 应用发布标记（WorkBuddy 内部产物，非项目文件）
 .wbapp_*.genie
