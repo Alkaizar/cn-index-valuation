@@ -185,8 +185,8 @@ def test_cloud_authoritative_workflow():
     gi = _read(".gitignore")
     assert "pages_build/" in gi
     assert "reports/" not in gi                       # 报告过滤不能进 .gitignore（会连累云端）
-    excl = os.path.join(paths.ROOT, ".git", "info", "exclude")
-    assert "reports/" in open(excl, encoding="utf-8").read()  # 过滤只在本地私有规则里
+    # 本地过滤规则在 .git/info/exclude（私有、不入库），CI clone 后没有该文件，
+    # 故不能写进测试断言——否则 CI 必然失败（2026-12-03 踩坑）。
 
 
 def test_readme_no_digest():
