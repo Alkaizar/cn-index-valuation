@@ -81,3 +81,8 @@ jobs:
           path: reports/2026-*/*.html
           retention-days: 90
           if-no-files-found: warn
+
+      - name: Smoke test deployed Pages site
+        env:
+          SITE_URL: ${{ steps.deploy.outputs.page_url }}
+        run: python tools/smoke_pages_deployment.py "$SITE_URL"
