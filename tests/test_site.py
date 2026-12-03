@@ -185,20 +185,10 @@ def test_cloud_authoritative_workflow():
     assert "pages_build/" in gi and "reports/2026-10/" in gi
 
 
-def test_readme_digest_sync_script():
-    """README 摘要由 CHANGELOG 自动同步：标记区存在、脚本可导入且渲染出最新三条。"""
+def test_readme_no_digest():
+    """README 不放版本摘要（CHANGELOG 全是内部技术条目，对访客无意义）。"""
     readme = _read("README.md")
-    assert "<!-- CHANGELOG_DIGEST_BEGIN -->" in readme
-    assert "<!-- CHANGELOG_DIGEST_END -->" in readme
-    src = _read("tools/sync_readme.py")
-    assert "def latest_entries" in src and "def compute" in src
-    # 实际导入并渲染（不写文件），确认能解析出三条且最新在前
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("sync_readme", paths.p("tools", "sync_readme.py"))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    entries = mod.latest_entries()
-    assert len(entries) == 3
-    assert entries[0][1] == "v2.12.1" and entries[0][0] == "2026-12-03"
-    old, new = mod.compute()
-    assert old == new, "README 摘要未同步，请运行 tools/sync_readme.py"
+    assert "变更记录摘要" not in readme
+    assert "CHANGELOG_DIGEST" not in readme
+    assert "[docs/CHANGELOG.md](docs/CHANGELOG.md)" in readme  # 文档导航里保留指针
+    assert not os.path.exists(paths.p("tools", "sync_readme.py"))
