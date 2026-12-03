@@ -130,16 +130,16 @@ def test_build_site_injects_mobile_patch_into_copies():
 
 
 def test_pages_portal_is_static_no_cloud():
-    """GitHub Pages 门户：静态日期清单 + iframe，无绿点/云 SDK。"""
+    """GitHub Pages 构建器：从正式报告生成静态产物，无绿点/云 SDK。"""
     src = _read("tools/build_pages_portal.py")
-    assert "index_val_report_(\\d{8})_cloud\\.html" in src
+    assert "pages_build" in src and "DATE_FROM" in src
     assert "id=\"daypick\"" in src and "iframe" in src
     for absent in ("cloud-sdk", "WorkBuddyCloud", "#sync", "badge", "CLOUD", "#open"):
         assert absent not in src, absent
     assert "location.pathname" in src and "'#' + it.d" in src  # hash 深链，选回最新清 hash
     wf = _read(".github/workflows/daily.yml")
     assert "python tools/build_pages_portal.py" in wf
-    assert "latest.html" in wf
+    assert "pages_build" in wf
 
 
 def test_report_title_unified():
@@ -179,33 +179,24 @@ def test_favicon_svg_wired():
     assert 'shutil.copyfile' in _read("tools/build_site.py")  # 复制进 site/assets/
 
 
-def test_pages_portal_keeps_history():
-    """Pages 门户全量保留历史 _cloud，下拉按月分组显示完整日期；workflow 清理后 force-push。"""
+def test_cloud_authoritative_workflow():
+    """v2.12.0：云端是 main 唯一写入者，Pages 用 Actions 模式，无 actions 分支。"""
     src = _read("tools/build_pages_portal.py")
-    assert "def prune(" not in src and "--prune" not in src  # 不再裁剪
-    assert "optgroup" in src and "g.label = ym" in src       # 按月分组
-    assert "opt.textContent = it.d;" in src                  # 完整日期（非只显示日）
+    assert "DATE_FROM = \"20261201\"" in src          # 只保留 12-01 起
+    assert "os.walk(REPORTS)" in src                  # 递归扫正式报告
+    assert "optgroup" in src and "g.label = ym" in src
+    assert "opt.textContent = it.d;" in src           # 完整日期
     wf = _read(".github/workflows/daily.yml")
-    assert "git fetch origin actions" in wf           # 捞回历史 _cloud
-    assert "git ls-tree -r --name-only origin/actions" in wf
-    assert "python tools/build_pages_portal.py" in wf
-    assert "--prune" not in wf
-    assert "cron: '16 16 * * 1-5'" in wf              # 用户指定 UTC 16:16
-    assert "--tag cloud" in wf                        # 后缀改名 gh→cloud
-    assert "rm -rf ivdata scripts tests tools docs data snapshots .github" in wf  # 干净分工
-    assert "find reports -type f ! -name '*_cloud.html' -delete" in wf
-    assert "git add -A\n" in wf  # 全量 add（记录删除的目录）
-
-
-def test_actions_products_not_ignored():
-    """云端 workflow 显式 git add 的产物不能被 .gitignore 拦截（2026-12-01 实测坑）。"""
+    assert "cron: '16 16 * * 1-5'" in wf              # UTC 16:16
+    assert "run_daily.py" in wf and "--tag cloud" not in wf  # 正式报告，无 tag
+    assert "git push origin main" in wf               # 云端写 main
+    assert "actions/upload-pages-artifact@v4" in wf   # Pages 直接部署
+    assert "actions/deploy-pages@v4" in wf
+    assert "pages: write" in wf and "id-token: write" in wf
+    for gone in ("origin/actions", "checkout -B actions", "push origin actions --force"):
+        assert gone not in wf, gone                    # 不再推 actions 分支
     gi = _read(".gitignore")
-    # 这些路径出现在 daily.yml 的 `git add -A data reports index.html latest.html ...` 中
-    for pattern in ("index.html", "latest.html", "reports/*_cloud.html"):
-        # 允许出现在注释里作为说明，但不能作为生效规则（行首非 #）
-        active = [ln for ln in gi.splitlines()
-                  if ln.strip() == pattern and not ln.lstrip().startswith("#")]
-        assert not active, "gitignore 不应拦截云端产物: " + pattern
+    assert "pages_build/" in gi and "reports/2026-10/" in gi
 
 
 def test_readme_digest_sync_script():
@@ -222,6 +213,6 @@ def test_readme_digest_sync_script():
     spec.loader.exec_module(mod)
     entries = mod.latest_entries()
     assert len(entries) == 3
-    assert entries[0][1] == "v2.11.10" and entries[0][0] == "2026-12-02"
+    assert entries[0][1] == "v2.12.0" and entries[0][0] == "2026-12-03"
     old, new = mod.compute()
     assert old == new, "README 摘要未同步，请运行 tools/sync_readme.py"

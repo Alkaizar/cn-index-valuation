@@ -11,8 +11,8 @@
 
 | 用途 | 地址与说明 |
 |---|---|
-| 正式日报（本地权威线，历史各期可选） | <https://index-valuation-daily-10055.app.workbuddy.host/?sharecode=WSS7KSLIGL> —— 链接**必须带 `?sharecode=WSS7KSLIGL`**，否则 403；`tools/build_site.py` 生成，保留最近 10 期（连续，无每月锚点） |
-| 观察线快照（云端每日独立跑，最新一期） | <https://zetaursae.github.io/cn-index-valuation/> —— 源为 `actions` 分支，根地址＝最新一期 `_cloud` 报告；该分支由 workflow 每次 force-push 整体覆盖，本地永不推它 |
+| **正式日报（GitHub 云端权威线）** | <https://zetaursae.github.io/cn-index-valuation/> —— v2.12.0 起云端 workflow 是 main 唯一写入者，Pages 由 Actions 直接部署；历史各期可选（12-01 起），日期下拉按月分组 |
+| WorkBuddy 应用（逐步停用） | <https://index-valuation-daily-10055.app.workbuddy.host/?sharecode=WSS7KSLIGL> —— 旧发布通道，本地 `site/` 生成；切换期保留，之后停掉 |
 
 产出：`reports/YYYY-MM/index_val_report_<日期>.html`（生成即归档）；本地全部报告用
 `python tools/build_local_browser.py` 生成 `reports/local_browser.html` 浏览（按月分组、双击可用）
@@ -61,8 +61,9 @@ $PY run_daily.py --tag test             # 试运行：产物带 _test 后缀，�
 不再有根目录副本或归档搬运）。本地看全部历史：`python tools/build_local_browser.py`
 生成 `reports/local_browser.html`（gitignore，双击打开，默认最新一期 + 按月分组下拉）。
 
-日常运行完全自动（本地定时任务周二至六 06:00，权威线），无需人工干预。
-完整命令、环境变量、故障排查见 [docs/RUNBOOK.md](docs/RUNBOOK.md)；定时任务每日执行清单见 [docs/DAILY.md](docs/DAILY.md)。
+**日常运行由 GitHub Actions 云端权威线负责**（UTC 16:16 / 北京次日 00:16，实际常延迟 4~8h）；
+本地定时任务转为 backup / 并行观察，不再推送 main。完整命令、环境变量、故障排查见
+[docs/RUNBOOK.md](docs/RUNBOOK.md)；本地日常清单见 [docs/DAILY.md](docs/DAILY.md)。
 
 ### 测试与检查
 
@@ -100,7 +101,7 @@ python -m pytest -q                     # 单元测试，约 1 秒
 | 想做什么 | 看哪份 |
 |----------|--------|
 | 了解项目、跑起来 | 本文件 |
-| **定时任务每天照着执行**（判重 → 出报告 → 写观点 → 自检 → 推送 GitHub） | [docs/DAILY.md](docs/DAILY.md)（WorkBuddy 定时任务 `Index Valuation Daily`，id `f3a34004-…`，周二至六 06:00） |
+| **本地 backup 定时任务**（判重 → 出报告 → 写观点 → 自检；**不推送 GitHub**） | [docs/DAILY.md](docs/DAILY.md)（WorkBuddy 定时任务 `Index Valuation Daily`，id `f3a34004-…`，周二至六 06:00） |
 | 手工运行、环境变量、数据文件清单、排障、改动后验收 | [docs/RUNBOOK.md](docs/RUNBOOK.md) |
 | 查某个数字从哪来：数据源接口/单位/口径 + 报告章节映射 | [docs/DATA.md](docs/DATA.md) |
 | 改取数层代码、加数据源、理解调度语义 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
@@ -141,16 +142,17 @@ index_valuation/
 
 ---
 
-## 分支说明
+## 分支说明（v2.12.0 起：单一 main）
 
-| 分支 | 谁写 | 内容 | 角色 |
-|---|---|---|---|
-| `main` | 本地定时任务（唯一权威） | 代码 + 完整历史库 + 正式报告 | 日常交付，任何人都以它为准 |
-| `actions` | GitHub Actions（每日 force-push） | 云端独立跑一遍的产物（`_cloud` 报告、`index.html`） | 并行观察线，供 Pages 发布；**永不合并回 main** |
+**只剩 `main` 一个分支**——GitHub Actions 是唯一权威写入者，Pages 用 Actions 模式直接部署
+（不依赖任何分支）。`actions` 分支已删除。
 
-云端流程：`checkout main`（共享基线）→ `run_daily.py --tag cloud` → 推 `actions` →
-Pages 自动重建。定义见 [.github/workflows/daily.yml](.github/workflows/daily.yml)。
-两条线的 `data/` **各自生长、互不回写**，同日两份报告用于交叉校验数据源稳定性。
+云端流程：`checkout main` → `run_daily.py`（正式报告）→ commit + push main →
+`build_pages_portal.py` 生成 `pages_build/`（12-01 起的报告）→ `upload-pages-artifact` →
+`deploy-pages`。定义见 [.github/workflows/daily.yml](.github/workflows/daily.yml)。
+
+本地定时任务（周二至六 06:00）只做 backup / 并行观察，**不再推送 main**；
+本地 `data/` 仍独立生长，用于交叉校验。云端报告保留 12-01 起，10/11 月报告只在本地 backup。
 
 云端定时为 UTC 周一至周五 16:16（＝北京周二至周六 00:16），工作日集合与本地一致；
 但免费公共仓库的调度常延迟 4~8 小时，实际触发多在上午至下午，故这条线只作观察、不作准点交付。
@@ -160,9 +162,9 @@ Pages 自动重建。定义见 [.github/workflows/daily.yml](.github/workflows/d
 ## 变更记录摘要
 
 <!-- CHANGELOG_DIGEST_BEGIN -->
+- **2026-12-03 v2.12.0**：GitHub 云端转权威 + Pages Actions 模式 + 单一 main 分支
 - **2026-12-02 v2.11.10**：云端后缀 `_gh` → `_cloud` + 修目录破坏 + Pages 日期完整
 - **2026-12-02 v2.11.9**：favicon 底色对齐报告 + 修复 CI
-- **2026-12-02 v2.11.8**：标题更名 + 本地浏览页日期显示优化
 <!-- CHANGELOG_DIGEST_END -->
 
 完整记录见 [docs/CHANGELOG.md](docs/CHANGELOG.md)（v2.3.2 及更早压缩为归档摘要表，原文在 git 历史）。本节由 `tools/sync_readme.py` 从 CHANGELOG 自动同步，无需手改。

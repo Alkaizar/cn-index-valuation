@@ -1,28 +1,31 @@
 # -*- coding: utf-8 -*-
-"""生成 GitHub Pages 静态门户 index.html（云端观察线专用，v2.11.0）。
+"""构建 GitHub Pages 静态站点产物到 pages_build/（云端权威模式，v2.12.0）。
 
-用法（在 daily.yml 的 push 步骤里、force-push 之前调用）：
+用法（daily.yml 在推送 main 之后调用）：
     python tools/build_pages_portal.py
 
 行为
 ----
-* 扫描 reports/index_val_report_YYYYMMDD_cloud.html，按日期倒序；
-* 生成根 index.html：顶栏标题 + 日期下拉（<optgroup> 按月分组）+ iframe，
-  风格与 WorkBuddy 应用门户一致，但没有绿点/云同步状态/新窗口打开；
-* 全量保留历史 _cloud 报告（不裁剪）——Git force-push 传差量，体积增长代价小；
-* 数据源是构建时写死的静态清单，不调任何 API；
-* 选日期写 hash（#YYYY-MM-DD），收藏后可深链定位；
-* 不含 echarts 引用：报告由 iframe 加载，echarts 本地化由 workflow 的 sed 处理。
+* 递归扫 reports/YYYY-MM/index_val_report_YYYYMMDD.html（正式报告），
+  只取 DATE_FROM（2026-12-01）起——更早的报告不进 Pages；
+* 复制为 reports/index_val_report_<date>_cloud.html 并本地化 echarts CDN；
+* 生成根 index.html：日期下拉（<optgroup> 按月分组、完整日期）+ iframe；
+* 复制 assets/（echarts + favicon）、latest.html、.nojekyll；
+* 全部写进 pages_build/，供 workflow 用 upload-pages-artifact 部署。
 
-历史报告保留在 reports/*_cloud.html，由 workflow 的 `git add -A reports` 一并推送。
+不再依赖 actions 分支：Pages 已切 GitHub Actions 模式，产物由 workflow 直接上传。
 """
 import os
 import re
+import shutil
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPORTS = os.path.join(BASE, "reports")
-INDEX = os.path.join(BASE, "index.html")
-PAT = re.compile(r"^index_val_report_(\d{8})_cloud\.html$")
+OUT = os.path.join(BASE, "pages_build")
+DATE_FROM = "20261201"          # 云端只保留 2026-12-01 起的报告
+PAT = re.compile(r"^index_val_report_(\d{8})\.html$")
+CDN = "https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"
+CND_LOCAL = "../assets/echarts.min.js"
 
 TPL = """<!doctype html>
 <html lang="zh-CN">
@@ -118,26 +121,68 @@ function pick(i, byUser) {
 
 
 def collect():
+    """正式报告（递归月份目录），只取 DATE_FROM 起，按日期倒序。"""
     items = []
-    for fn in os.listdir(REPORTS):
-        m = PAT.match(fn)
-        if m:
-            d = m.group(1)
-            items.append(("%s-%s-%s" % (d[:4], d[4:6], d[6:]), fn))
-    items.sort(reverse=True)
+    for dirpath, dirnames, filenames in os.walk(REPORTS):
+        dirnames[:] = [d for d in dirnames if d != "misc"]
+        for fn in filenames:
+            m = PAT.match(fn)
+            if m and m.group(1) >= DATE_FROM:
+                d = m.group(1)
+                items.append(("%s-%s-%s" % (d[:4], d[4:6], d[6:]), d,
+                              os.path.join(dirpath, fn)))
+    items.sort(key=lambda x: x[1], reverse=True)
     return items
+
+
+def localize(html, asset_prefix):
+    """把 echarts CDN 与 favicon 引用改成本地资源。"""
+    html = html.replace(CDN, asset_prefix + "echarts.min.js")
+    html = html.replace("../assets/favicon.svg", asset_prefix + "favicon.svg")
+    return html
 
 
 def main():
     items = collect()
     if not items:
-        raise SystemExit("!! reports/ 下没有 *_cloud.html 观察线报告")
+        raise SystemExit("!! reports/ 下没有 %s 起的正式报告" % DATE_FROM)
+
+    if os.path.isdir(OUT):
+        shutil.rmtree(OUT)
+    os.makedirs(os.path.join(OUT, "reports"))
+    os.makedirs(os.path.join(OUT, "assets"))
+
+    # 报告：复制为 _cloud 并本地化 echarts/favicon
+    for iso, d, src in items:
+        fn = "index_val_report_%s_cloud.html" % d
+        txt = open(src, encoding="utf-8").read()
+        txt = localize(txt, "../assets/")
+        with open(os.path.join(OUT, "reports", fn), "w", encoding="utf-8", newline="\n") as f:
+            f.write(txt)
+
+    # 门户
     payload = ",\n  ".join(
-        '{"d":"%s","f":"reports/%s"}' % (iso, fn) for iso, fn in items)
+        '{"d":"%s","f":"reports/index_val_report_%s_cloud.html"}' % (iso, d)
+        for iso, d, _ in items)
     html = TPL.replace("__ITEMS__", "[\n  %s\n]" % payload)
-    with open(INDEX, "w", encoding="utf-8", newline="\n") as f:
+    with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8", newline="\n") as f:
         f.write(html)
-    print("  [pages-portal] index.html 已生成（%d 期快照，无云 SDK/绿点）" % len(items))
+
+    # assets
+    shutil.copyfile(os.path.join(BASE, "assets", "echarts.min.js"),
+                    os.path.join(OUT, "assets", "echarts.min.js"))
+    shutil.copyfile(os.path.join(BASE, "assets", "favicon.svg"),
+                    os.path.join(OUT, "assets", "favicon.svg"))
+
+    # latest.html：最新一期的副本，路径用 ./
+    latest_src = items[0][2]
+    txt = open(latest_src, encoding="utf-8").read()
+    txt = localize(txt, "./assets/")
+    with open(os.path.join(OUT, "latest.html"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(txt)
+
+    open(os.path.join(OUT, ".nojekyll"), "w").close()
+    print("  [pages-site] %s 已生成（%d 期，%s 起）" % (os.path.basename(OUT), len(items), DATE_FROM))
 
 
 if __name__ == "__main__":

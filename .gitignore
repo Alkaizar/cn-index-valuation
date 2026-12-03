@@ -17,19 +17,17 @@ data/cache/
 Thumbs.db
 *.swp
 
-# 站点构建产物（tools/build_site.py 生成，不入库）
+# 站点构建产物（本地 build_site.py / 云端 build_pages_portal.py 生成，不入库）
 site/
+pages_build/
 
 # 本地归档浏览页（tools/build_local_browser.py 生成，纯本地便利，不入库）
 reports/local_browser.html
 
-# 试运行/临时产物（进 reports/misc/，不入发布；preview 标记仍在 misc/）
-reports/*_preview.html
+# 云端只保留 2026-12-01 起的报告；旧月份与试运行只在本地作 backup
+reports/2026-10/
+reports/2026-11/
+reports/misc/
 
 # 应用发布标记（WorkBuddy 内部产物，非项目文件）
 .wbapp_*.genie
-
-# 注意：index.html / latest.html / reports/*_gh.html 不能写进 .gitignore——
-# 这些是 actions 分支的发布产物，云端 workflow 用 `git add -A ... index.html latest.html`
-# 显式添加，被 ignore 会报 "The following paths are ignored" 并 exit 1（2026-12-01 实测）。
-# 本地验证若产生临时副本，手动删除即可，不要用全局 ignore 规则。

@@ -5,6 +5,21 @@
 
 ---
 
+## [v2.12.0] — 2026-12-03
+
+主题：**GitHub 云端转权威 + Pages Actions 模式 + 单一 main 分支**。
+
+### Changed
+- GitHub Pages 切到 **GitHub Actions 部署模式**（build_type=workflow），不再依赖分支；
+  `actions` 分支删除。workflow 重写为：checkout main → `run_daily.py`（正式报告、无 tag）
+  → commit + push main（云端成为唯一权威写入者）→ `build_pages_portal.py` 生成
+  `pages_build/` → `upload-pages-artifact` + `deploy-pages` 直接部署。
+- `tools/build_pages_portal.py` 改造为完整 Pages 构建器：递归扫正式报告、只取
+  `DATE_FROM=20261201` 起、复制为 `_cloud`、本地化 echarts/favicon、生成门户/latest/.nojekyll。
+- 云端报告只保留 12-01 起：main 删除 `reports/2026-10/`、`2026-11/`、`misc/`（41 个文件）；
+  本地保留作 backup（gitignore 排除）。
+- 本地定时任务第 5、6 步（推 GitHub、发布应用）废弃——本地只做 backup / 并行观察。
+
 ## [v2.11.10] — 2026-12-02
 
 主题：**云端后缀 `_gh` → `_cloud` + 修目录破坏 + Pages 日期完整**。

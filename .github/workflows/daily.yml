@@ -1,20 +1,15 @@
-# 宽基指数估值日报 · GitHub Actions 并行观察线
+# 宽基指数估值日报 · GitHub 云端权威线（v2.12.0 起）
 #
-# 角色：只观察，不接管。main 由本地定时任务（北京 06:00）权威驱动；
-# 本 workflow 在云端独立跑一遍同样管线，产物推到 actions 分支 + 报告存 artifact，
-# 与本地同日产出做交叉对照。actions 分支永不合并回 main。
+# 角色：main 的唯一权威写入者。本地定时任务只做 backup / 并行观察，
+# 不再推送 main。Pages 由本 workflow 直接部署（GitHub Actions 模式），
+# 不再依赖 actions 分支。
 #
-# 时区换算：UTC 16:16 = 北京时间次日 00:16；cron 用 UTC 周一至周五（1-5），
-# 对应北京周二至周六，与本地 automation（TU-SA 06:00）的工作日集合一致。
-# GitHub cron 有 5~30 分钟抖动，实测调度延迟常达 4~8 小时（免费公共仓库特性），
-# 故本线只作并行观察、不作准点交付；分钟刻意避开整点（整点是全站调度高峰，
-# 实测 22:00 那次被直接丢弃）。
+# 时区：UTC 16:16 = 北京次日 00:16；cron 周一至五（1-5）= 北京周二至周六。
+# 免费仓库调度常延迟 4~8 小时（实测 10~21h），只影响报告上线时刻，不影响数据。
 #
-# 报告查看：actions 分支已开 GitHub Pages（仓库 Settings → Pages），
-# 根 index.html 是静态门户（日期下拉选期 + iframe 显示报告，风格与应用一致，
-# 但无绿点/云 SDK）；历史各期在 reports/index_val_report_<日期>_cloud.html，
-# latest.html 兼容「直接看最新一期」的旧链接。
-name: Daily observe run
+# 报告查看：https://zetaursae.github.io/cn-index-valuation/
+# 门户 index.html 全部历史（12-01 起）+ 日期下拉按月分组。
+name: Daily report
 
 on:
   workflow_dispatch: {}
@@ -22,20 +17,23 @@ on:
     - cron: '16 16 * * 1-5'
 
 permissions:
-  contents: write
+  contents: write      # 推 main
+  pages: write         # 部署 Pages
+  id-token: write      # Pages OIDC
 
 concurrency:
-  group: daily-observe
+  group: daily-report
   cancel-in-progress: false
 
 jobs:
-  observe:
-    # 固定镜像版本：ubuntu-latest 会随官方迁移漂移（2026-10-19 起转 Ubuntu 26），
-    # 数据管线要的是可复现，故显式钉住。
+  build:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - name: Checkout main (shared baseline)
+      - name: Checkout main
         uses: actions/checkout@v7
         with:
           ref: main
@@ -48,47 +46,38 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Run daily pipeline (--tag cloud)
-        run: python run_daily.py --tag cloud
+      - name: Run daily pipeline
+        run: python run_daily.py
 
-      - name: Push run state to actions branch
+      - name: Commit report and data to main
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # 先把 actions 分支的历史 _cloud 报告捞回工作区：本 job checkout 的是 main，
-          # 只生成当天一期；不捞回则 force-push 后每轮只剩最新一期，门户下拉无历史。
-          git fetch origin actions
-          git ls-tree -r --name-only origin/actions -- reports/ | grep '_cloud\.html$' |
-            while IFS= read -r f; do git checkout origin/actions -- "$f"; done
-          # 图表库本地化：template2.html 默认引 jsdelivr CDN，国内访问不稳，
-          # 改为仓库内 assets/echarts.min.js（reports/ 下用 ../，根 index 用 ./）
-          CDN='https://cdn\.jsdelivr\.net/npm/echarts@5/dist/echarts.min.js'
-          sed -i "s#$CDN#../assets/echarts.min.js#g" reports/index_val_report_*_cloud.html
-          # 生成静态门户 index.html（top 日期下拉按月分组 + iframe；无绿点、无云 SDK）
-          # 全量保留 _cloud 历史：Git force-push 传差量，体积增长代价小
-          python tools/build_pages_portal.py
-          # 兼容旧链接：latest.html 仍是最新一期报告本体
-          LATEST=$(ls -1t reports/index_val_report_*_cloud.html | head -1)
-          cp "$LATEST" latest.html
-          sed -i "s#$CDN#./assets/echarts.min.js#g" latest.html
-          touch .nojekyll
-          git checkout -B actions
-          # actions 分支的 README 顶部加一句声明（只存在于该分支，永不回 main）
-          { printf '> **本分支 `actions` 是 GitHub Actions 每日自动生成的观察线快照**，不是权威版本。\n> 代码与 `main` 同步；`data/` 与 `reports/*_cloud.html` 由云端独立取数生成，**每次运行 force-push 整体覆盖，请勿在此提交修改**。\n> 权威版本见 `main`；直接看报告：[index.html](index.html)｜历史各期见 `reports/`。\n\n'; cat README.md; } > README.tmp && mv README.tmp README.md
-          # 干净分工：删掉从 main 继承、Pages 不需要的源码/数据/本地报告，只留云端产物
-          # （checkout main 会带来整个项目副本，不清则每次都把 100+ 文件推上 actions）
-          rm -rf ivdata scripts tests tools docs data snapshots .github
-          rm -f run_daily.py sync_tushare.py requirements.txt requirements-dev.txt pyproject.toml .editorconfig .gitignore
-          find reports -type f ! -name '*_cloud.html' -delete
-          find reports -type d -empty -delete
           git add -A
-          git commit -m "GH observe run $(date -u +%Y%m%d)"
-          git push origin actions --force
+          if git diff --cached --quiet; then
+            echo "no changes to commit"
+          else
+            git commit -m "Daily report $(date -u +%Y%m%d)"
+            git push origin main
+          fi
+
+      - name: Build Pages site
+        # 从 main 的正式报告生成 pages_build/（只取 12-01 起）
+        run: python tools/build_pages_portal.py
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: pages_build
+
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
 
       - name: Upload report artifact
         uses: actions/upload-artifact@v7
         with:
-          name: gh-report-${{ github.run_id }}
-          path: reports/index_val_report_*_cloud.html
+          name: report-${{ github.run_id }}
+          path: reports/2026-*/*.html
           retention-days: 90
           if-no-files-found: warn
