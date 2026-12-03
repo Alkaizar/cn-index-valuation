@@ -5,8 +5,10 @@
 把「日期下拉 / 移动端补丁 / 标题 / favicon」中的某一环悄悄弄丢。
 """
 import os
+from pathlib import Path
 
 from ivdata import paths
+from tools import smoke_pages_deployment
 
 
 def _read(rel):
@@ -187,6 +189,64 @@ def test_cloud_authoritative_workflow():
     assert "reports/" not in gi                       # 报告过滤不能进 .gitignore（会连累云端）
     # 本地过滤规则在 .git/info/exclude（私有、不入库），CI clone 后没有该文件，
     # 故不能写进测试断言——否则 CI 必然失败（2026-12-03 踩坑）。
+    assert "tools/smoke_pages_deployment.py" in wf
+    assert "steps.deploy.outputs.page_url" in wf
+
+
+def test_pages_smoke_retries_until_latest_report_is_deployed(tmp_path, monkeypatch):
+    report_name = "index_val_report_20261203_cloud.html"
+    report_path = f"reports/{report_name}"
+    (tmp_path / "index.html").write_text(
+        f'{{"d":"2026-12-03","f":"{report_path}"}}', encoding="utf-8"
+    )
+    reports_dir = tmp_path / "reports"
+    reports_dir.mkdir()
+    (reports_dir / report_name).write_text(
+        '<title>宽基指数 · 多维分析报告</title>'
+        '<script src="../assets/echarts.min.js"></script>',
+        encoding="utf-8",
+    )
+
+    class FakeResponse:
+        status = 200
+
+        def __init__(self, body):
+            self.body = body
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return self.body
+
+    good_portal = f'{{"d":"2026-12-03","f":"{report_path}"}}'.encode()
+    good_report = (
+        '<title>宽基指数 · 多维分析报告</title>'
+        '<script src="../assets/echarts.min.js"></script>'
+    ).encode()
+    responses = iter([
+        FakeResponse(b'{"d":"2026-12-02"}'),
+        FakeResponse(good_report),
+        FakeResponse(b"echarts"),
+        FakeResponse(good_portal),
+        FakeResponse(good_report),
+        FakeResponse(b"echarts"),
+    ])
+    calls = []
+
+    def fake_urlopen(request, timeout):
+        calls.append(request.full_url)
+        return next(responses)
+
+    monkeypatch.setattr(smoke_pages_deployment, "urlopen", fake_urlopen)
+    smoke_pages_deployment.verify_deployment(
+        "https://example.github.io/project/", build_dir=Path(tmp_path),
+        attempts=2, retry_delay=0,
+    )
+    assert len(calls) == 6
 
 
 def test_readme_no_digest():
