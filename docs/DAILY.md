@@ -3,8 +3,8 @@
 **本文件是定时任务每次运行唯一加载的文档**，执行时照此办理即可，不需要翻其他文档。
 人工操作、环境变量、数据文件清单、故障排查、改动后验收见 [RUNBOOK.md](RUNBOOK.md)。
 
-定时任务：WorkBuddy **Index Valuation Daily**（id `f3a34004-bac1-43d5-9212-ef7b0312c5ca`），
-周一至周五 06:00，工作目录 `D:/QClaw/Stock/index_valuation`。
+定时任务：**Index Valuation Daily**（id `f3a34004-bac1-43d5-9212-ef7b0312c5ca`），
+周二至周六 06:00，工作目录 `D:/QClaw/Stock/index_valuation`。仅作本地 backup，不推送 GitHub。
 
 ```
 $PY   = C:/Users/zky12/.workbuddy/binaries/python/envs/default/Scripts/python.exe
@@ -15,7 +15,7 @@ $NODE = C:/Users/zky12/.workbuddy/binaries/node/versions/22.22.2-6/node.exe
 > 写观点 → 自检交付 → 推送 GitHub → 失败停手），判据、命令原文、失败处理以本文件为准；
 > 改流程时先改本文件，提示词只跟着改步骤本身。
 
-## 一、六步流程总览
+## 一、四步流程总览（本地 backup；推送/发布已停用）
 
 | # | 步骤 | 做什么 | 命令 / 判据 | 失败怎么办 |
 |---|------|--------|-------------|-----------|
@@ -23,8 +23,7 @@ $NODE = C:/Users/zky12/.workbuddy/binaries/node/versions/22.22.2-6/node.exe
 | 2 | 生成报告 | 跑 v2 管线；产出**正式文件名**（不带 `--tag` 标记） | `cd D:/QClaw/Stock/index_valuation && $PY run_daily.py` | 见四 |
 | 3 | 补写机构观点 | **按机构写，一行一家**：`views` 为列表，每项 `{"org": 机构, "date": 发布日（YYYY-MM，查得到精确日则 YYYY-MM-DD）, "scope": 覆盖标的, "view": 观点, "change": 变动要点（仅在该条相对上一版有变动时写）}`；只收**外资投行**（高盛/摩根士丹利/摩根大通/瑞银/野村/花旗/美银/德银等）对沪深300 / 创业板指 / A股整体的观点。观点文本里**不要写指标数字**。报告内「状态」（新增/更新/沿用）与「观点变化」由 `gen2.py` 对比 `snapshots/latest/views_snapshot.json`（已入库、云端读同一份）自动生成、表格按发布日从新到旧排序，**都不要手填**；`change` 只在观点变动那一版写一次（沿用会自动替换成"与前版一致"）。`syn` 仍按指数写一句话结论（只沪深300、创业板指）。**时效与核实（2026-10-21 起）**：只收**当月或上个月**发布（按月份判断，以数据日为基准）的观点，且必须核实发布日期（找原始报道/研报，标注到日）；查不到发布时间、或设定后长期未更新的存量目标，一律不收，宁可少收不编造 | `cd scripts && ASOF=<第2步数据日期> $PY gen2.py` | 查不到可靠观点就跳过，不编造 |
 | 4 | 自检交付 | 见五，然后展示报告 + 四句话总结 | — | — |
-| 5 | ~~推送 GitHub~~ | **v2.12.0 起跳过**：云端 workflow 是 main 唯一写入者，本地不再 push（避免两份 data 互相覆盖）。本地只做 backup / 并行观察 | — | — |
-| 6 | ~~发布应用~~ | **v2.12.0 起跳过**：WorkBuddy 应用逐步停用，Pages 已是唯一交付线 | — | — |
+| 5 | ~~推送与发布~~ | **已跳过**：云端 workflow 是 main 唯一写入者，本地只做 backup / 并行观察 | — | — |
 
 ## 二、第 1 步：判重看"是否收盘后生成"，不是看"文件在不在"
 
@@ -119,68 +118,3 @@ $NODE = C:/Users/zky12/.workbuddy/binaries/node/versions/22.22.2-6/node.exe
 > 只能盲写。现在的顺序才是"先有数、再解释"。
 >
 > 第 3 步失败不影响交付——第 2 步生成的报告已经带了上一次的观点，属可接受的降级。
-
-## 七、第 5 步：推送 GitHub（v2.12.0 起已废弃，勿执行）
-
-> **本节保留仅供历史查阅**。云端 workflow 已是 main 唯一写入者，本地再 push 会造成
-> 两份 `data/` 互相覆盖。本地定时任务现在只跑第 1~4 步做 backup。
-
-
-仓库：`https://github.com/ZetaUrsae/cn-index-valuation`（公开），分支 `main`。
-（Actions 观察线产物在 `actions` 分支，由 `.github/workflows/daily.yml` 自行维护，本地永不推该分支。）
-仓库级身份已配置（`user.name=ZetaUrsae`、`user.email=21005787+ZetaUrsae@users.noreply.github.com`），
-凭据由 Git Credential Manager 缓存，正常 push 无需交互。
-
-```bash
-git -C D:/QClaw/Stock/index_valuation add -A
-git -C D:/QClaw/Stock/index_valuation status --porcelain   # 输出为空 → 无变更，直接结束
-git -C D:/QClaw/Stock/index_valuation commit -m "Daily report <asof>"
-git -C D:/QClaw/Stock/index_valuation push
-```
-
-规则：
-- **前置条件**：第 2 步报告成功产出。管线失败（停手场景）时**不推送**，避免把失败状态
-  提交进历史。
-- **单次尝试**（用户 2026-10-26 定）：GitHub 访问不稳定，push 失败**不重试**、
-  不影响报告交付；commit 已落在本地，下次运行会随新提交一起推上去，天然补推。
-- `git add -A` 会把新报告、data 增量、docs 改动一并纳入；`work/`、`data/cache/`、
-  `.workbuddy/` 由 `.gitignore` 排除，不会误入。
-- 一律用 `git -C <项目路径>` 形式，**不要依赖 shell 当前目录**（工作目录可能被重置，
-  2026-10-26 实测教训）。
-- push 失败时在总结里写一句「GitHub 推送失败（将在下次运行补推）」即可，不算失败环节。
-
-## 八、第 6 步：发布应用（v2.12.0 起已废弃，勿执行）
-
-> **本节保留仅供历史查阅**。WorkBuddy 应用逐步停用，Pages 已是唯一交付线。
-
-
-**前置条件**：第 2 步报告成功产出。判重 SKIP（无新报告）或管线失败停手时**不发布**。
-
-步骤（三步缺一不可，顺序执行）：
-
-```bash
-cd D:/QClaw/Stock/index_valuation
-$PY tools/build_site.py        # 1. 重建 site/：幂等，12 期报告 + 本地 echarts/SDK，秒级
-$PY tools/build_site.py --emit-sql   # 2. 打印云端 reports 表的幂等 UPSERT SQL
-```
-
-第 2 步的输出是**一条** `INSERT ... ON CONFLICT DO UPDATE`（含 archived 状态维护），
-Agent 用自己的 MCP 工具 `workbuddy_cloudservice_db_exec_sql` 执行它，
-`mode=write`、`applicationId` 取 `D:/QClaw/Stock/.workbuddy/applications.yaml` 的 locator。
-**这一步不能省**——门户打开时优先读云端 `reports` 表拿日期清单，表不更新则新报告
-虽然文件已在站点里、应用也发布成功，但下拉里根本看不到（2026-12-01 实测踩坑）。
-
-第 3 步：调用发布工具（Agent 工具，非命令行），把 `site/` 覆盖发布到固定应用：
-
-- `directory` = `D:/QClaw/Stock/index_valuation/site`
-- `appName` = `宽基指数估值日报`，`domainPrefix` = `index-valuation-daily`
-- `userAskedToPublish` = true（本流程是用户预设的每日授权，见提示词对应原则）
-- 覆盖的是同一应用、同一链接（`https://index-valuation-daily-10055.app.workbuddy.host/?sharecode=WSS7KSLIGL`），不会生成新链接。
-
-规则：
-
-- **单次尝试**：云端表同步、发布各自单次尝试，失败**不重试**、不影响报告交付，
-  总结里写一句「云端清单/应用发布失败（将在下次运行补发）」；两者都有下次运行自然补上的机制。
-- 第 2 步与第 3 步都成功后，在总结里附一句链接（带 sharecode），方便直接点开。
-- 不做单文件增量（已验证云数据库/存储路线不可行或代价过高）；整目录上传 5 MB、几十秒，可接受。
-- 应用发布**不是** GitHub 推送的替代品：两者都做，第 5 步推代码、第 6 步发应用，互不依赖。
