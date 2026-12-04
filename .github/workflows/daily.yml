@@ -66,13 +66,13 @@ jobs:
         run: python tools/build_pages_portal.py
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
         with:
           path: pages_build
 
       - name: Deploy to GitHub Pages
         id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
         continue-on-error: true
 
       - name: Wait before retrying Pages deployment
@@ -82,7 +82,7 @@ jobs:
       - name: Retry Pages deployment
         if: steps.deploy.outcome == 'failure'
         id: deploy_retry
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
       - name: Upload report artifact
         uses: actions/upload-artifact@v7
