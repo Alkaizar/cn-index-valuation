@@ -88,7 +88,7 @@ $NODE = C:/Users/zky12/.workbuddy/binaries/node/versions/22.22.2-6/node.exe
   （2026-10-27 就踩过），用 `python -u 脚本.py` 前台跑几十秒即可区分——零输出=死循环，
   有失败日志=网络。**不要**反复重跑同一条命令。
 
-## 五、第 4 步交付自检三件事
+## 五、第 4 步交付自检五件事
 
 1. 报告能打开、图表齐全、"数据日期"= 最近交易日；体积 28~35 万字节（实测 33.5 万，
    v2.6.5 起含股指期货基差序列约 +3 万；v2.6.2 起 PCR/份额全历史序列约 +3 万，
@@ -102,6 +102,9 @@ $NODE = C:/Users/zky12/.workbuddy/binaries/node/versions/22.22.2-6/node.exe
    它用 DOM/echarts 桩把报告脚本真实跑一遍——`node --check` 只能查语法，
    **查不出「gen2 删了 DATA 字段、模板还在读」这类错误**（v2.6.2 实测教训：
    `fund.series` 被删后资金面表崩掉、全部图表不渲染）。退出码 0 才算过。
+5. **重新生成本地浏览页**：`cd D:/QClaw/Stock/index_valuation && $PY tools/build_local_browser.py`。
+   浏览页是静态快照，报告落盘后不会自动更新——本次若生成了新报告，必须重跑此脚本，
+   否则本地打开 `reports/local_browser.html` 看不到最新一期。非致命，失败不影响报告交付。
 
 ## 六、这些默认值由代码保证，这里只备查
 
