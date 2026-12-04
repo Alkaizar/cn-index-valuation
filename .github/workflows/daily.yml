@@ -31,7 +31,7 @@ jobs:
     timeout-minutes: 15
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
     steps:
       - name: Checkout main
         uses: actions/checkout@v7
@@ -73,6 +73,16 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deploy
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Wait before retrying Pages deployment
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 15
+
+      - name: Retry Pages deployment
+        if: steps.deploy.outcome == 'failure'
+        id: deploy_retry
+        uses: actions/deploy-pages@v4
 
       - name: Upload report artifact
         uses: actions/upload-artifact@v7
@@ -84,5 +94,5 @@ jobs:
 
       - name: Smoke test deployed Pages site
         env:
-          SITE_URL: ${{ steps.deploy.outputs.page_url }}
+          SITE_URL: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
         run: python tools/smoke_pages_deployment.py "$SITE_URL"
