@@ -285,6 +285,8 @@
 
 <div class="wrap">
 
+  <div class="note" id="source-dates"></div>
+
   <!-- 核心指标速览 -->
   <div class="card" style="padding:16px 20px;">
     <div class="kpi" id="kpi"></div>
@@ -578,6 +580,12 @@ document.getElementById('bonddate').textContent=DATA.bondDate||DATA.asof;
 document.getElementById('bond').textContent=DATA.bond10y.toFixed(4)+'%（'+(DATA.bondDate||DATA.asof)+'）';
 document.getElementById('viewasof').textContent=DATA.asof;
 document.getElementById('pcrrange').textContent='2022-10-10 至 '+DATA.pcrAsof+'（科创50 自 2023-06-05）';
+const sourceDate=(v)=>v?String(v).replace(/^(\d{4})(\d{2})(\d{2})$/,'$1-$2-$3'):'无数据';
+const sourceLines=DATA.sourceDates.indexes.map(r=>r.name+'：指数行情 '+sourceDate(r.quote)+
+  '，估值 '+sourceDate(r.valuation)+'，持仓/成交 PCR '+sourceDate(r.pcr_oi)+' / '+sourceDate(r.pcr_volume)+
+  '，ETF 份额 '+sourceDate(r.shares)+'，ETF 行情 '+sourceDate(r.etf_quote));
+document.getElementById('source-dates').textContent='各项数据实际日期（可能滞后或尚未定稿）：'+
+  sourceLines.join('；')+'；10年期国债 '+sourceDate(DATA.sourceDates.bond)+'。';
 
 const NAMES=DATA.rows.map(r=>r.name);
 

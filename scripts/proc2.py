@@ -45,8 +45,12 @@ for name in ORDER:
     vo = g["vol_pcr"].replace([np.inf, -np.inf], np.nan).dropna().tolist()
     cur_oi = float(oi[-1]) if oi else None
     cur_vo = float(vo[-1]) if vo else None
+    oi_rows = g[g["oi_pcr"].replace([np.inf, -np.inf], np.nan).notna()]
+    vo_rows = g[g["vol_pcr"].replace([np.inf, -np.inf], np.nan).notna()]
     res[name] = {
         "oc": oc, "n": int(len(g)), "start": str(g["date"].min()), "end": str(g["date"].max()),
+        "oi_date": str(oi_rows["date"].iloc[-1]) if cur_oi else "",
+        "vol_date": str(vo_rows["date"].iloc[-1]) if cur_vo else "",
         "oi_pcr": round(cur_oi, 3) if cur_oi else None,
         "oi_pcr_pct": pct(oi, cur_oi) if cur_oi else None,
         "oi_pcr_med": round(float(np.median(oi)), 3) if oi else None,

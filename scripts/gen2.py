@@ -6,6 +6,7 @@ import os
 import _bootstrap  # noqa: F401  （把项目根加入 sys.path）
 from ivdata.paths import BASE, SCRIPTS as _SCRIPTS  # noqa: E402
 import cfg
+from freshness import source_dates
 from summary_text import (pcr_values, pcr_regime, low_pcr_sentence,
                           ma_below_counts, ma_sentence, combo_sentence)
 MAN = cfg.load_manual()
@@ -524,10 +525,14 @@ def _save_views_snapshot(views):
     json.dump(snap, open(VIEWS_SNAP, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
+_pcr_end = max((str(v.get("end", "")) for v in pcr.values()
+                if len(str(v.get("end", ""))) == 8 and str(v.get("end", "")).isdigit()), default="")
+
 DATA = {
     "asof": cfg.ASOF_FMT,
-    "pcrAsof": cfg.ASOF_FMT,
+    "pcrAsof": cfg.fmt(_pcr_end) if _pcr_end else "—",
     "bond10y": BOND10Y, "bondDate": BONDDATE, "rows": rows,
+    "sourceDates": source_dates(ORDER, CODE, ETFMAIN, raw, pcr, shares, etfraw, BONDDATE),
     "band": band_data(),
     "pcrAll": pcrAll, "shareAll": shareAll,
     "futAll": futAll, "futTab": futTab,
