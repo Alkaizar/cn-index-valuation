@@ -175,12 +175,12 @@ def test_cloud_authoritative_workflow():
     assert "optgroup" in src and "g.label = ym" in src
     assert "opt.textContent = it.d;" in src           # 完整日期
     wf = _read(".github/workflows/daily.yml")
-    assert "cron: '16 16 * * 1-5'" in wf              # UTC 16:16
-    assert "run_daily.py" in wf and "--tag cloud" not in wf  # 正式报告，无 tag
+    assert "cron: '16 16 * * *'" in wf                # 每天 UTC 16:16
+    assert "tools/cloud_reports.py latest" in wf and "--tag cloud" not in wf
     assert "git push origin main" in wf               # 云端写 main
     assert "git add -A" in wf and "git add -f" not in wf  # 普通 add 即可，报告过滤只在本地 exclude
-    assert "actions/upload-pages-artifact@v4" in wf   # Pages 直接部署
-    assert "actions/deploy-pages@v4" in wf
+    assert "actions/upload-pages-artifact@v5" in wf   # Pages 直接部署
+    assert "actions/deploy-pages@v5" in wf
     assert "pages: write" in wf and "id-token: write" in wf
     for gone in ("origin/actions", "checkout -B actions", "push origin actions --force"):
         assert gone not in wf, gone                    # 不再推 actions 分支

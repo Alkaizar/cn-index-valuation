@@ -32,6 +32,7 @@ import datetime
 import json
 import os
 from typing import Any, Dict, List, Optional
+from zoneinfo import ZoneInfo
 
 from .config import (CODE2NAME, DATA, ETF_LIST, INDEX_CODES, OPT_MAIN, OVERLAP_BY_DOMAIN, OVERLAP_FORCED,
                      SETTINGS, WORK)
@@ -102,24 +103,31 @@ class Pipeline:
     def __init__(self, asof: str = ""):
         self.r = Registry.get()
         self.asof = asof or SETTINGS.asof
-        self.today = datetime.date.today().strftime("%Y%m%d")
+        self.today = datetime.datetime.now(ZoneInfo("Asia/Shanghai")).strftime("%Y%m%d")
         self.log: List[str] = []
 
     # -------------------------------------------------- 生命周期
     def resolve_asof(self) -> str:
-        """确定参考交易日：优先 ASOF 环境变量，否则用日历的最后一个交易日。"""
+        """以北京时间 22:00 为边界，选择已经允许出报告的交易日。"""
+        now = datetime.datetime.now(ZoneInfo("Asia/Shanghai"))
+        cutoff = now.date()
+        if now.hour < 22:
+            cutoff -= datetime.timedelta(days=1)
+        end = cutoff.strftime("%Y%m%d")
         if self.asof:
+            try:
+                date = datetime.datetime.strptime(self.asof, "%Y%m%d").date()
+            except ValueError as exc:
+                raise ValueError(f"无效的 ASOF 日期：{self.asof}") from exc
+            if date.strftime("%Y%m%d") != self.asof or date > cutoff:
+                raise ValueError(f"ASOF={self.asof} 尚未达到北京时间 22:00 的报告门槛")
             return self.asof
-        try:
-            cal = self.r.fetch("calendar", _shift(self.today, days=-40), self.today)
-            days = [c["cal_date"] if isinstance(c, dict) else c for c in cal]
-            days = [d for d in days if d <= self.today]
-            if days:
-                self.asof = max(days)
-        except ProviderError:
-            pass
-        if not self.asof:
-            self.asof = SETTINGS.resolve_asof()
+        cal = self.r.fetch("calendar", _shift(end, days=-40), end, _skip=("local_calendar",))
+        days = [c["cal_date"] if isinstance(c, dict) else c for c in cal]
+        days = [d for d in days if d <= end]
+        if not days:
+            raise ProviderError(f"交易日历没有不晚于 {end} 的交易日")
+        self.asof = max(days)
         return self.asof
 
     def finish(self, name: str = "work/provenance.json") -> str:

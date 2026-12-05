@@ -4,6 +4,12 @@
 `_shift` 被增量取数、区间补缺、月锚归档等多处依赖，一旦错一天，
 表现是"某天数据莫名缺失"或"重复取数"，很难从结果反推。
 """
+import datetime
+from zoneinfo import ZoneInfo
+
+import pytest
+
+from ivdata import pipeline
 from ivdata.pipeline import _d, _shift
 
 
@@ -33,3 +39,46 @@ def test_shift_months_cross_year():
 
 def test_shift_zero_is_identity():
     assert _shift("20261112") == "20261112"
+
+
+@pytest.mark.parametrize(("hour", "expected"), [(21, "20261203"), (22, "20261204")])
+def test_report_cutoff_uses_beijing_time(monkeypatch, hour, expected):
+    class Clock(datetime.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 4, hour, 0, tzinfo=ZoneInfo("Asia/Shanghai")).astimezone(tz)
+
+    class Calendar:
+        def fetch(self, domain, start, end, _skip=()):
+            assert domain == "calendar"
+            assert _skip == ("local_calendar",)
+            return [d for d in ("20261203", "20261204") if d <= end]
+
+    monkeypatch.setattr(pipeline.datetime, "datetime", Clock)
+    monkeypatch.setattr(pipeline.SETTINGS, "asof", "")
+    monkeypatch.setattr(pipeline.Registry, "get", lambda: Calendar())
+    assert pipeline.Pipeline().resolve_asof() == expected
+
+
+def test_explicit_date_cannot_bypass_cutoff(monkeypatch):
+    class Clock(datetime.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 4, 21, 59, tzinfo=ZoneInfo("Asia/Shanghai")).astimezone(tz)
+
+    monkeypatch.setattr(pipeline.datetime, "datetime", Clock)
+    monkeypatch.setattr(pipeline.Registry, "get", lambda: None)
+    with pytest.raises(ValueError, match="22:00"):
+        pipeline.Pipeline("20261204").resolve_asof()
+    assert pipeline.Pipeline("20261203").resolve_asof() == "20261203"
+
+
+def test_calendar_failure_is_not_treated_as_weekday(monkeypatch):
+    class Calendar:
+        def fetch(self, *args, **kwargs):
+            raise pipeline.ProviderError("calendar unavailable")
+
+    monkeypatch.setattr(pipeline.SETTINGS, "asof", "")
+    monkeypatch.setattr(pipeline.Registry, "get", lambda: Calendar())
+    with pytest.raises(pipeline.ProviderError, match="calendar unavailable"):
+        pipeline.Pipeline().resolve_asof()

@@ -4,8 +4,7 @@
 # 不再推送 main。Pages 由本 workflow 直接部署（GitHub Actions 模式），
 # 不再依赖 actions 分支。
 #
-# 时区：UTC 16:16 = 北京次日 00:16；cron 周一至五（1-5）= 北京周二至周六。
-# 免费仓库调度常延迟 4~8 小时（实测 10~21h），只影响报告上线时刻，不影响数据。
+# 时区：UTC 16:16 = 北京次日 00:16，每天运行；GitHub 调度可能延迟或跳过。
 #
 # 报告查看：https://zetaursae.github.io/cn-index-valuation/
 # 门户 index.html 全部历史（12-01 起）+ 日期下拉按月分组。
@@ -14,7 +13,7 @@ name: Daily report
 on:
   workflow_dispatch: {}
   schedule:
-    - cron: '16 16 * * 1-5'
+    - cron: '16 16 * * *'
 
 permissions:
   contents: write      # 推 main
@@ -37,6 +36,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: main
+          fetch-depth: 0
 
       - name: Setup Python
         uses: actions/setup-python@v7
@@ -47,7 +47,12 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Run daily pipeline
-        run: python run_daily.py
+        run: python tools/cloud_reports.py latest
+
+      - name: Recover historical reports
+        id: recover
+        continue-on-error: true
+        run: python tools/cloud_reports.py recover
 
       - name: Commit report and data to main
         run: |
@@ -96,3 +101,9 @@ jobs:
         env:
           SITE_URL: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
         run: python tools/smoke_pages_deployment.py "$SITE_URL"
+
+      - name: Report unrecoverable history
+        if: steps.recover.outcome == 'failure'
+        run: |
+          echo "::error::历史报告恢复失败；详情请查看 Recover historical reports 日志"
+          exit 1
