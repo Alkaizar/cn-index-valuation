@@ -10,13 +10,14 @@
 
 ## 在线访问
 
-**<https://zetaursae.github.io/cn-index-valuation/>**
+**<https://alkaizar.github.io/cn-index-valuation/>**
 
 首页是日期下拉（按月分组）+ iframe，可选看任意一期。
 
 报告由 GitHub Actions 每日检查更新：云端生成缺失的最新交易日报告，把报告与数据增量提交到 main，
 再由 Pages 直接构建部署。配置见 [.github/workflows/daily.yml](.github/workflows/daily.yml)。
-每天北京时间 00:16 计划运行，GitHub 调度可能延迟或跳过；报告日期仅允许到北京时间 22:00 后的交易日。
+云端定时任务每天运行一次（包括周末和节假日），计划时间为 UTC 16:16，即次日北京时间 00:16；
+也可在 GitHub Actions 中手动触发。GitHub 调度可能延迟或跳过；报告日期仅允许到北京时间 22:00 后的交易日。
 云端会从 Git 历史恢复曾提交过的缺报；无法恢复的历史报告会发出警告，但不阻断当日报告与部署。
 新生成的报告显示主要数据项的实际日期；22:00 不代表所有数据已定稿。
 
