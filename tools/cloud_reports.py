@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -58,7 +59,12 @@ def recover_history(pipeline: Pipeline, root: Path = ROOT) -> None:
         destination.write_bytes(content)
         print(f"已从 Git 历史恢复报告：{date}", flush=True)
     if missing:
-        raise RuntimeError("缺少无法从 Git 历史恢复的报告：" + ", ".join(missing))
+        message = "缺少无法从 Git 历史恢复的报告：" + ", ".join(missing)
+        print(f"::warning::{message}", flush=True)
+        summary = os.environ.get("GITHUB_STEP_SUMMARY")
+        if summary:
+            with open(summary, "a", encoding="utf-8") as f:
+                f.write(f"### 历史报告缺失\n\n{message}\n")
 
 
 def main() -> None:

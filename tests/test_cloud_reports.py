@@ -42,7 +42,7 @@ def test_latest_generates_missing_report(tmp_path, monkeypatch):
     assert calls[0][1]["check"] is True
 
 
-def test_recover_committed_report_and_flag_unrecoverable(tmp_path):
+def test_recover_committed_report_and_warn_about_unrecoverable(tmp_path, monkeypatch, capsys):
     def git(*args):
         return subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True)
 
@@ -57,6 +57,28 @@ def test_recover_committed_report_and_flag_unrecoverable(tmp_path):
         "Co-authored-by: copilot-swe-agent[bot] <198982749+Copilot@users.noreply.github.com>")
     target.unlink()
 
-    with pytest.raises(RuntimeError, match="20261202"):
-        cloud_reports.recover_history(Pipeline("20261202", ["20261201", "20261202"]), tmp_path)
+    summary = tmp_path / "summary"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    cloud_reports.recover_history(Pipeline("20261202", ["20261201", "20261202"]), tmp_path)
     assert target.read_text(encoding="utf-8") == "original report"
+    assert "::warning::" in capsys.readouterr().out
+    assert "20261202" in summary.read_text(encoding="utf-8")
+
+
+def test_git_errors_are_not_downgraded(tmp_path, monkeypatch):
+    def fail(*args, **kwargs):
+        raise subprocess.CalledProcessError(128, args[0])
+
+    monkeypatch.setattr(cloud_reports.subprocess, "run", fail)
+    with pytest.raises(subprocess.CalledProcessError):
+        cloud_reports.recover_history(Pipeline("20261201", ["20261201"]), tmp_path)
+
+
+def test_calendar_errors_are_not_downgraded(tmp_path):
+    def fail(*args, **kwargs):
+        raise RuntimeError("calendar failed")
+
+    pipeline = Pipeline("20261201", [])
+    pipeline.r.fetch = fail
+    with pytest.raises(RuntimeError, match="calendar failed"):
+        cloud_reports.recover_history(pipeline, tmp_path)

@@ -50,8 +50,6 @@ jobs:
         run: python tools/cloud_reports.py latest
 
       - name: Recover historical reports
-        id: recover
-        continue-on-error: true
         run: python tools/cloud_reports.py recover
 
       - name: Commit report and data to main
@@ -101,9 +99,3 @@ jobs:
         env:
           SITE_URL: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
         run: python tools/smoke_pages_deployment.py "$SITE_URL"
-
-      - name: Report unrecoverable history
-        if: steps.recover.outcome == 'failure'
-        run: |
-          echo "::error::历史报告恢复失败；详情请查看 Recover historical reports 日志"
-          exit 1
