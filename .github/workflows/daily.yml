@@ -6,7 +6,7 @@
 #
 # 时区：UTC 16:16 = 北京次日 00:16，每天运行；GitHub 调度可能延迟或跳过。
 #
-# 报告查看：https://zetaursae.github.io/cn-index-valuation/
+# 报告查看：https://alkaizar.github.io/cn-index-valuation/
 # 门户 index.html 全部历史（12-01 起）+ 日期下拉按月分组。
 name: Daily report
 
