@@ -8,8 +8,8 @@
 **本地运行不执行任何 git 操作**（不 add、不 commit、不 push），产物仅留在本地。
 
 ```
-$PY   = C:/Users/zky12/.workbuddy/binaries/python/envs/default/Scripts/python.exe
-$NODE = C:/Users/zky12/.workbuddy/binaries/node/versions/22.22.2-6/node.exe
+$PY   = D:/QClaw/Stock/index_valuation/.venv/Scripts/python.exe
+$NODE = C:/Users/zky12/.workbuddy/binaries/node/versions/22.23.4-6/node.exe
 ```
 
 > **本文件是定时任务提示词的操作细则。** 提示词按"做什么"列四步（判重 → 出报告 →

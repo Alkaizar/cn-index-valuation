@@ -1,4 +1,21 @@
 # -*- coding: utf-8 -*-
+[project]
+name = "cn-index-valuation"
+version = "0.1.0"
+description = "A 股宽基指数估值与多维跟踪日报管线"
+requires-python = "==3.15.2"
+dependencies = [
+    "requests==2.34.2",
+    "pandas==3.0.6",
+    "numpy==2.5.3",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.1.1",
+    "ruff==0.17.5",
+]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
