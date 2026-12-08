@@ -84,7 +84,6 @@ python -m pytest -q                     # 58 例，零联网零数据依赖，�
 ```
 
 `tests/` 覆盖"静默失效"类问题：配置契约、归一化单位换算、日期工具、路径与判重、报告文案护栏。
-CI 同时用 Python 3.13 / 3.15 双版本跑测试与 lint，确保跨小版本口径一致。
 `.github/workflows/ci.yml` 在每次 push 和 PR 上跑这两步。
 
 ---
