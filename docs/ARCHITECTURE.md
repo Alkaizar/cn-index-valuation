@@ -266,9 +266,9 @@ bond10y       em_bond10y          1       0.8s     -
 2. 没有 PB；
 3. 不覆盖创业板指（`csi_code = None`）。
 
-把它当主源会让科创50 的 PE 差近一倍。所以它只出现在
-`tools/verify_sources.py` 里做数量级 sanity check，
-且只对沪深300/上证50 判阈值。
+把它当主源会让科创50 的 PE 差近一倍。所以它**不进任何主链**，
+只作人工数量级 sanity check 的参考，且只对沪深300/上证50 有意义。
+（原自动校验脚本 `tools/verify_sources.py` 已删除。）
 
 `CsiQuote`（`index-perf-oneday`）只给当日单点、无历史，同样不能进链。
 
@@ -300,5 +300,5 @@ PROVIDERS = [..., MyValuation]
 DOMAINS["valuation"] = ["em_valuation", "mysrc_valuation"]
 ```
 
-放在第二位而不是第一位——先跑一周用 `verify_sources.py` 对比，
+放在第二位而不是第一位——先按 DATA.md 第五节人工对比一周，
 确认偏差在容差内再考虑提权。

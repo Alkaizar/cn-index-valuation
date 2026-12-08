@@ -34,7 +34,7 @@
 | `calendar` 交易日历 | `sse_calendar` → `local_calendar` | 上交所 | — |
 
 > `csi_valuation` / `csi_quote`（中证指数官网）**不在任何主链里**，
-> 仅作为 `tools/verify_sources.py` 的交叉校验参考。原因见第二节第 5 条。
+> 只作为人工交叉校验的参考（口径与 PE_TTM 不一致，见第二节第 5 条）。
 
 ---
 
@@ -333,16 +333,9 @@ GET https://www.csindex.com.cn/csindex-home/data-service/indexValuation
 
 ## 五、如何做交叉校验
 
-```bash
-# 全量校验（估值 + 行情 + PCR）
-python tools/verify_sources.py --asof 20261019
-
-# 只看估值
-python tools/verify_sources.py --only valuation
-
-# 导出明细 CSV 到 work/
-python tools/verify_sources.py --csv
-```
+> 原自动校验脚本 `tools/verify_sources.py` 已随旧 provider 一并删除（ef4158c）。
+> 现在交叉校验靠人工比对：同一交易日，用原始接口返回值与本文件第一部分的口径对照，
+> 偏差用下面的容差表判读。
 
 判读规则：
 
@@ -366,7 +359,7 @@ python tools/verify_sources.py --csv
 2. 在 `ivdata/providers/` 下新建类，继承 `Provider`，实现对应 `fetch_*`；
 3. 在 `ivdata/providers/__init__.py` 的 `PROVIDERS` 里注册；
 4. 加入 `ivdata/config.py` 的 `DOMAINS` 链——**先放第二位**，别直接取代主源；
-5. 用 `tools/verify_sources.py` 对比一周，确认偏差在容差内；
+5. 按第五节的人工比对方法，用原始接口对比一周，确认偏差在容差内；
 6. 确认 `DOMAIN_SCHEMA` 的 `min_rows` / `fields` 能拦住残缺返回；
 7. 把单位、限频、口径坑写进本文件。
 

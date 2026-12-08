@@ -61,7 +61,7 @@
 ## 本地运行
 
 ```bash
-# 依赖：Python 3.13 + requests / pandas / numpy
+# 依赖：Python 3.15.2 + requests / pandas / numpy
 pip install -r requirements.txt
 
 # PY 换成你本机的 Python 解释器路径；在项目根目录（本仓库克隆处）执行
@@ -80,10 +80,11 @@ $PY run_daily.py --tag test             # 试运行：产物带 _test 后缀，�
 ```bash
 pip install -r requirements-dev.txt     # pytest / ruff，仅开发用
 python -m ruff check .
-python -m pytest -q                     # 47 例，零联网零数据依赖，约 1 秒
+python -m pytest -q                     # 58 例，零联网零数据依赖，约 1 秒
 ```
 
 `tests/` 覆盖"静默失效"类问题：配置契约、归一化单位换算、日期工具、路径与判重、报告文案护栏。
+CI 同时用 Python 3.13 / 3.15 双版本跑测试与 lint，确保跨小版本口径一致。
 `.github/workflows/ci.yml` 在每次 push 和 PR 上跑这两步。
 
 ---

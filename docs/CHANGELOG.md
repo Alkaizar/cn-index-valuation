@@ -5,6 +5,22 @@
 
 ---
 
+## [v2.12.5] — 2026-12-07
+
+主题：**GitHub 账号改名、本地环境切 uv/3.15，WorkBuddy 应用转备用**。
+
+### Changed
+- GitHub 用户名 `ZetaUrsae` → `Alkaizar`（同一账号 ID 21005787），仓库、Pages 域名、报告模板源码链接、
+  workflow 注释同步更新；旧域名 `zetaursae.github.io` 已 404。
+- 本地 Python 环境从 WorkBuddy 内置 3.13 切到 uv + `.venv`（Python 3.15.2），
+  与云端对齐；`pyproject.toml` 新增 `[project]` 精确锁版本 + `uv.lock`（45KB），
+  ruff target 改 py315。requirements.txt 保留供云端 pip，三处版本须同步。
+  DAILY.md 的 `$PY` 指向 `.venv`，RUNBOOK 路径改为引用 DAILY 单一权威。
+- WorkBuddy 应用（`idxlens.app.workbuddy.host`）转为**备用、手动更新、不进定时任务**；
+  权威渠道仍是 GitHub Pages。12-07 手动重建 `site/` 并发布一次，报告更新到 12-04。
+- 清理已删脚本 `tools/verify_sources.py` 的文档引用（DATA/RUNBOOK/ARCHITECTURE/provider 注释）；
+  README 版本数字同步（Python 3.15.2 / 58 例），CI 保持 3.13+3.15 双测。
+
 ## [v2.12.4] — 2026-12-03
 
 主题：**报告过滤改为本地私有规则，云端回归普通 add**。

@@ -1,13 +1,10 @@
 # 执行手册（RUNBOOK）
 
 面向"人工要能操作、出问题要能查"的场景。所有命令都在
-`D:/QClaw/Stock/index_valuation/` 下执行，Python 用固定路径：
+`D:/QClaw/Stock/index_valuation/` 下执行。
 
-```
-C:/Users/zky12/.workbuddy/binaries/python/envs/default/Scripts/python.exe
-```
-
-下文简写为 `$PY`。
+`$PY` / `$NODE` 等路径变量**只在 [DAILY.md](DAILY.md) 开头定义一次**（单一权威），
+本文沿用同一约定，不重复定义；环境升级时只改 DAILY.md 一处即可。
 
 > **定时任务的每日执行清单已独立为 [DAILY.md](DAILY.md)**（定时任务唯一自动加载的文档，
 > 2026-10-26 起与提示词配套）。本手册供**人工查阅**：手工运行、环境变量、数据文件清单、
@@ -349,9 +346,6 @@ b=re.findall(r'<script(?![^>]*src=)[^>]*>(.*?)</script>', h, re.S)
 open('work/_inline_check.js','w',encoding='utf-8').write('\n;\n'.join(b))
 "
 node --check work/_inline_check.js
-
-# 4. 交叉校验
-$PY tools/verify_sources.py --asof <日期>
 ```
 
 要求：
