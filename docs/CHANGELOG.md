@@ -19,7 +19,7 @@
 - WorkBuddy 应用（`idxlens.app.workbuddy.host`）转为**备用、手动更新、不进定时任务**；
   权威渠道仍是 GitHub Pages。12-07 手动重建 `site/` 并发布一次，报告更新到 12-04。
 - 清理已删脚本 `tools/verify_sources.py` 的文档引用（DATA/RUNBOOK/ARCHITECTURE/provider 注释）；
-  README 版本数字同步（Python 3.15.2 / 58 例），CI 保持 3.13+3.15 双测。
+  README 版本数字同步（Python 3.15.2 / 58 例）。
 
 ## [v2.12.4] — 2026-12-03
 
